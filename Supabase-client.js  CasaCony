@@ -1,0 +1,120 @@
+// supabase-client.js
+const SUPABASE_URL = 'https://jxewobqbijljzqikxrcv.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp4ZXdvYnFiaWpsanpxaWt4cmN2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ3MzAwMDMsImV4cCI6MjA5MDMwNjAwM30.DWc1i785NDshMcZkzKUbAIYmnlYODUWCXypaj85LXGw';
+
+// Función para convertir camelCase a snake_case (ej: fechaInicio -> fecha_inicio)
+function toSnakeCase(obj) {
+    const newObj = {};
+    for (let key in obj) {
+        let newKey = key.replace(/([A-Z])/g, '_$1').toLowerCase();
+        newObj[newKey] = obj[key];
+    }
+    return newObj;
+}
+
+// Función para convertir snake_case a camelCase (ej: fecha_inicio -> fechaInicio)
+function toCamelCase(obj) {
+    const newObj = {};
+    for (let key in obj) {
+        let newKey = key.replace(/_([a-z])/g, (match, letter) => letter.toUpperCase());
+        newObj[newKey] = obj[key];
+    }
+    return newObj;
+}
+
+const supabaseClient = {
+    async getReservas() {
+        const response = await fetch(`${SUPABASE_URL}/rest/v1/reservas?select=*`, {
+            headers: {
+                'apikey': SUPABASE_ANON_KEY,
+                'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+            }
+        });
+        const data = await response.json();
+        return data.map(toCamelCase);
+    },
+    
+    async addReserva(reserva) {
+        try {
+            console.log('🔵 addReserva - Datos originales:', reserva);
+            
+            const reservaSnake = toSnakeCase(reserva);
+            console.log('🔵 addReserva - Datos convertidos:', reservaSnake);
+            
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/reservas`, {
+                method: 'POST',
+                headers: {
+                    'apikey': SUPABASE_ANON_KEY,
+                    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=representation'
+                },
+                body: JSON.stringify(reservaSnake)
+            });
+            
+            console.log('🔵 addReserva - Status:', response.status);
+            
+            if (!response.ok) {
+                const errorText = await response.text();
+                console.error('🔴 addReserva - Error:', errorText);
+                throw new Error(`HTTP ${response.status}: ${errorText}`);
+            }
+            
+            const data = await response.json();
+            console.log('🟢 addReserva - Respuesta exitosa:', data);
+            return toCamelCase(data);
+        } catch (error) {
+            console.error('🔴 addReserva - Excepción:', error);
+            throw error;
+        }
+    },
+    
+    async updateReserva(id, reserva) {
+        try {
+            const reservaSnake = toSnakeCase(reserva);
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/reservas?id=eq.${id}`, {
+                method: 'PATCH',
+                headers: {
+                    'apikey': SUPABASE_ANON_KEY,
+                    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(reservaSnake)
+            });
+            
+            if (response.status === 204) {
+                return { success: true };
+            }
+            
+            const text = await response.text();
+            if (text && text.length > 0) {
+                const result = JSON.parse(text);
+                return result.map ? result.map(toCamelCase) : toCamelCase(result);
+            }
+            return { success: true };
+        } catch (error) {
+            console.error('Error en updateReserva:', error);
+            throw error;
+        }
+    },
+    
+    async deleteReserva(id) {
+        try {
+            const response = await fetch(`${SUPABASE_URL}/rest/v1/reservas?id=eq.${id}`, {
+                method: 'DELETE',
+                headers: {
+                    'apikey': SUPABASE_ANON_KEY,
+                    'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                }
+            });
+            if (response.status === 204) {
+                return { success: true };
+            }
+            const text = await response.text();
+            return text ? JSON.parse(text) : { success: true };
+        } catch (error) {
+            console.error('Error en deleteReserva:', error);
+            throw error;
+        }
+    }
+};
