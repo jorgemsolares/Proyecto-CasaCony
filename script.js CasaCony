@@ -1,0 +1,2076 @@
+// ==========================================
+// SISTEMA DE RESERVAS - CASA CONY
+// ==========================================
+
+// ==========================================
+// SECCIÓN 1: VARIABLES GLOBALES
+// ==========================================
+
+// Datos iniciales
+let reservas = [];
+
+// Elementos del DOM
+const modal = document.getElementById('modal');
+const modalBody = document.getElementById('modal-body');
+const closeBtn = document.querySelector('.close');
+
+// ==========================================
+// SECCIÓN 2: GESTIÓN DE DATOS (SUPABASE)
+// ==========================================
+
+async function cargarReservasDesdeNube() {
+    try {
+        const data = await supabaseClient.getReservas();
+        reservas = data;
+        return reservas;
+    } catch (error) {
+        console.error('Error cargando reservas:', error);
+        mostrarMensaje('Error al cargar reservas de la nube', 'error');
+        return [];
+    }
+}
+
+async function guardarReservaEnNube(reserva) {
+    try {
+        const nuevaReserva = {
+            habitacion: reserva.habitacion,
+            fecha_inicio: reserva.fechaInicio,
+            fecha_fin: reserva.fechaFin,
+            nombre: reserva.nombre,
+            email: reserva.email,
+            telefono: reserva.telefono,
+            personas: reserva.personas,
+            precio: reserva.precio,
+            moneda: reserva.moneda,
+            recomendado: reserva.recomendado,
+            nota: reserva.nota
+        };
+        
+        console.log('📤 Enviando a Supabase:', nuevaReserva);
+        
+        const resultado = await supabaseClient.addReserva(nuevaReserva);
+        
+        console.log('📥 Respuesta de Supabase:', resultado);
+        
+        return resultado;
+    } catch (error) {
+        console.error('❌ Error guardando reserva:', error);
+        mostrarMensaje('Error al guardar reserva en la nube', 'error');
+        return null;
+    }
+}
+
+async function actualizarReservaEnNube(id, reserva) {
+    try {
+        const reservaActualizada = {
+            habitacion: reserva.habitacion,
+            fecha_inicio: reserva.fechaInicio,
+            fecha_fin: reserva.fechaFin,
+            nombre: reserva.nombre,
+            email: reserva.email,
+            telefono: reserva.telefono,
+            personas: reserva.personas,
+            precio: reserva.precio,
+            moneda: reserva.moneda,
+            recomendado: reserva.recomendado,
+            nota: reserva.nota
+        };
+        const resultado = await supabaseClient.updateReserva(id, reservaActualizada);
+        return resultado;
+    } catch (error) {
+        console.error('Error actualizando reserva:', error);
+        mostrarMensaje('Error al actualizar reserva en la nube', 'error');
+        return null;
+    }
+}
+
+async function eliminarReservaEnNube(id) {
+    try {
+        const resultado = await supabaseClient.deleteReserva(id);
+        return resultado;
+    } catch (error) {
+        console.error('Error eliminando reserva:', error);
+        mostrarMensaje('Error al eliminar reserva de la nube', 'error');
+        return null;
+    }
+}
+
+// ==========================================
+// SECCIÓN 3: CONTROL DEL MODAL
+// ==========================================
+
+function abrirModal(contenido) {
+    modalBody.innerHTML = contenido;
+    modal.style.display = 'block';
+}
+
+function cerrarModal() {
+    modal.style.display = 'none';
+    modalBody.innerHTML = '';
+}
+
+// ==========================================
+// SECCIÓN 4: MENSAJES TEMPORALES
+// ==========================================
+
+function mostrarMensaje(texto, tipo) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `mensaje ${tipo}`;
+    msgDiv.textContent = texto;
+    msgDiv.style.position = 'fixed';
+    msgDiv.style.bottom = '20px';
+    msgDiv.style.right = '20px';
+    msgDiv.style.zIndex = '2000';
+    msgDiv.style.display = 'block';
+    document.body.appendChild(msgDiv);
+    setTimeout(() => {
+        msgDiv.remove();
+    }, 3000);
+}
+
+// ==========================================
+// SECCIÓN 5: PANELES PRINCIPALES
+// ==========================================
+
+function configurarPaneles() {
+    const paneles = document.querySelectorAll('.panel');
+    paneles.forEach(panel => {
+        panel.addEventListener('click', () => {
+            const numPanel = panel.getAttribute('data-panel');
+            abrirPanel(numPanel);
+        });
+    });
+}
+
+function abrirPanel(numero) {
+    switch(numero) {
+        case '1':
+            revisarEspacios();
+            break;
+        case '2':
+            confirmarReservacion();
+            break;
+        case '3':
+            visualizarPorMes();
+            break;
+        case '4':
+            revisarDatos();
+            break;
+        case '5':
+            clienteYRecomendacion();
+            break;
+        case '6':
+            cancelarOReCalendarizar();
+            break;
+        default:
+            console.log('Panel no reconocido');
+    }
+}
+
+// ==========================================
+// FUNCIONES AUXILIARES
+// ==========================================
+
+// Normalizar nombre: MAYÚSCULAS, sin tildes, sin espacios dobles
+function normalizarNombre(nombre) {
+    if (!nombre) return '';
+    let normalized = nombre.toUpperCase();
+    normalized = normalized.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    normalized = normalized.replace(/\s+/g, ' ').trim();
+    return normalized;
+}
+
+// Obtener lista de nombres únicos para autocompletado
+function obtenerNombresUnicos() {
+    const nombres = [...new Set(reservas.map(r => r.nombre).filter(n => n && n.trim() !== ''))];
+    return nombres.sort();
+}
+
+// Obtener lista de teléfonos únicos para autocompletado
+function obtenerTelefonosUnicos() {
+    const telefonos = [...new Set(reservas.map(r => r.telefono).filter(t => t && t.trim() !== ''))];
+    return telefonos.sort();
+}
+
+// Obtener lista de correos únicos para autocompletado
+function obtenerCorreosUnicos() {
+    const correos = [...new Set(reservas.map(r => r.email).filter(e => e && e.trim() !== ''))];
+    return correos.sort();
+}
+
+// Verificar si hay superposición de fechas con reservas existentes
+function verificarSuperposicion(habitacion, fechaInicio, fechaFin, reservaIdExcluir = null) {
+    const inicio = new Date(fechaInicio);
+    const fin = new Date(fechaFin);
+    
+    console.log('🔍 Verificando superposición - Habitación:', habitacion, 'Fechas:', fechaInicio, '-', fechaFin, 'Excluir ID:', reservaIdExcluir);
+    
+    const conflictivas = reservas.filter(reserva => {
+        if (reserva.habitacion !== habitacion) return false;
+        const idReserva = String(reserva.id);
+const idExcluir = reservaIdExcluir ? String(reservaIdExcluir) : null;
+if (idExcluir && idReserva === idExcluir) {
+            console.log('✅ Excluyendo reserva actual ID:', reserva.id);
+            return false;
+        }
+        
+        const reservaInicio = new Date(reserva.fechaInicio);
+        const reservaFin = new Date(reserva.fechaFin);
+        const hayConflicto = (inicio <= reservaFin && fin >= reservaInicio);
+        
+        if (hayConflicto) {
+            console.log('⚠️ Conflicto con reserva ID:', reserva.id, 'Fechas:', reserva.fechaInicio, '-', reserva.fechaFin);
+        }
+        
+        return hayConflicto;
+    });
+    
+    console.log('📊 Total conflictivas:', conflictivas.length);
+    return conflictivas;
+}
+
+// ==========================================
+// OPERACIÓN 1: REVISAR ESPACIOS (REDISEÑADO DOS COLUMNAS)
+// ==========================================
+
+function revisarEspacios() {
+    const habitacionesLista = [
+        "0 (2 Sencillas)",
+        "Bodega (1 sencilla)",
+        "1 (Doble y Sencilla)",
+        "2 (Doble y Sencilla)",
+        "3 (Sencilla)",
+        "Cony",
+        "4 (Doble)",
+        "5 (Doble)",
+        "6 (Doble)",
+        "7 (Doble)",
+        "8 (Doble y Sencilla)",
+        "9 (Doble y Sencilla)",
+        "10 (Doble)"
+    ];
+    
+    let opcionesHabitaciones = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">';
+    for(let i = 0; i < habitacionesLista.length; i++) {
+        let valorHabitacion;
+        if (i === 0) valorHabitacion = "0";
+        else if (i === 1) valorHabitacion = "Bodega";
+        else if (i === 2) valorHabitacion = "1";
+        else if (i === 3) valorHabitacion = "2";
+        else if (i === 4) valorHabitacion = "3";
+        else if (i === 5) valorHabitacion = "Cony";
+        else if (i === 6) valorHabitacion = "4";
+        else if (i === 7) valorHabitacion = "5";
+        else if (i === 8) valorHabitacion = "6";
+        else if (i === 9) valorHabitacion = "7";
+        else if (i === 10) valorHabitacion = "8";
+        else if (i === 11) valorHabitacion = "9";
+        else if (i === 12) valorHabitacion = "10";
+        else valorHabitacion = i.toString();
+        
+        opcionesHabitaciones += `
+            <button type="button" class="btn-hab-revisar" data-habitacion="${valorHabitacion}" style="background: #3a4a55; padding: 8px 12px; font-size: 12px; margin: 0;">
+                ${habitacionesLista[i]}
+            </button>
+        `;
+    }
+    opcionesHabitaciones += '</div>';
+    
+    const contenido = `
+        <h2>📅 Revisar espacios disponibles</h2>
+        <p>Puedes buscar por habitación O por fechas (no es necesario tener ambos)</p>
+        <div class="form-group">
+            <label>Selecciona la habitación (opcional):</label>
+            ${opcionesHabitaciones}
+            <input type="hidden" id="habitacion" value="">
+        </div>
+        <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+                <div class="form-group">
+                    <label>Fecha de ingreso (opcional):</label>
+                    <input type="date" id="fecha-inicio">
+                </div>
+            </div>
+            <div style="flex: 1; min-width: 200px;">
+                <div class="form-group">
+                    <label>Fecha de salida (opcional):</label>
+                    <input type="date" id="fecha-fin">
+                </div>
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Personas (1-4):</label>
+            <select id="personas" style="width: 100%; padding: 10px; background-color: #0f1a22; color: #fff; border: 1px solid #2c3e44; border-radius: 8px;">
+                <option value="1">1 persona</option>
+                <option value="2">2 personas</option>
+                <option value="3">3 personas</option>
+                <option value="4">4 personas</option>
+            </select>
+        </div>
+        <button id="btn-verificar">Verificar disponibilidad</button>
+        <button class="secondary" id="btn-cancelar">Cancelar</button>
+        <div id="resultado"></div>
+    `;
+    abrirModal(contenido);
+    
+    let habitacionSeleccionada = '';
+    
+    const botones = document.querySelectorAll('.btn-hab-revisar');
+    botones.forEach(btn => {
+        btn.addEventListener('click', () => {
+            habitacionSeleccionada = btn.getAttribute('data-habitacion');
+            botones.forEach(b => {
+                b.style.background = '#3a4a55';
+            });
+            btn.style.background = '#2c5a5a';
+            document.getElementById('habitacion').value = habitacionSeleccionada;
+        });
+    });
+    
+    const btnVerificar = document.getElementById('btn-verificar');
+    if(btnVerificar) {
+        btnVerificar.addEventListener('click', () => {
+            const inicio = document.getElementById('fecha-inicio').value;
+            const fin = document.getElementById('fecha-fin').value;
+            const personas = document.getElementById('personas').value;
+            
+            const resultadoDiv = document.getElementById('resultado');
+            
+            // CASO 1: No hay habitación ni fechas
+            if(!habitacionSeleccionada && !inicio && !fin) {
+                resultadoDiv.innerHTML = `
+                    <div class="mensaje info" style="display:block; margin-top:15px;">
+                        ℹ️ Selecciona una habitación O un rango de fechas para buscar.
+                    </div>
+                `;
+                return;
+            }
+            
+            // CASO 2: Solo habitación seleccionada - mostrar TODAS las reservas de esa habitación
+            if(habitacionSeleccionada && !inicio && !fin) {
+                const reservasHabitacion = reservas.filter(r => r.habitacion === habitacionSeleccionada);
+                
+                if(reservasHabitacion.length === 0) {
+                    resultadoDiv.innerHTML = `
+                        <div class="mensaje success" style="display:block; margin-top:15px;">
+                            ✅ Habitación ${habitacionSeleccionada} no tiene reservas registradas.<br>
+                            ¿Quieres hacer una reservación?
+                            <div style="margin-top:10px;">
+                                <button id="confirmar-reserva-hab">Sí, confirmar reservación</button>
+                                <button id="cancelar-resultado" class="secondary">Cancelar</button>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    let mensajeReservas = '<div class="mensaje error" style="display:block; margin-top:15px;">';
+                    mensajeReservas += `<strong>📋 Reservas de la habitación ${habitacionSeleccionada}:</strong><br><br>`;
+                    mensajeReservas += '<ul style="margin-left: 20px;">';
+                    reservasHabitacion.forEach(r => {
+                        mensajeReservas += `<li>${r.nombre || 'N/A'}: ${r.fechaInicio} al ${r.fechaFin} (${r.personas || '?'} pers, ${r.moneda || ''} ${r.precio || ''})</li>`;
+                    });
+                    mensajeReservas += '</ul><br>';
+                    mensajeReservas += '¿Quieres hacer una nueva reservación?';
+                    mensajeReservas += '<div style="margin-top:10px;">';
+                    mensajeReservas += '<button id="confirmar-reserva-hab">Sí, confirmar reservación</button>';
+                    mensajeReservas += '<button id="cancelar-resultado" class="secondary">Cancelar</button>';
+                    mensajeReservas += '</div></div>';
+                    resultadoDiv.innerHTML = mensajeReservas;
+                }
+                
+                document.getElementById('confirmar-reserva-hab')?.addEventListener('click', () => {
+                    cerrarModal();
+                    confirmarReservacionConDatos(habitacionSeleccionada, '', '');
+                });
+                document.getElementById('cancelar-resultado')?.addEventListener('click', () => {
+                    resultadoDiv.innerHTML = '';
+                });
+                return;
+            }
+            
+            // CASO 3: Fechas sin habitación - mostrar disponibilidad general
+            if(!habitacionSeleccionada && inicio && fin) {
+                if (new Date(fin) <= new Date(inicio)) {
+                    mostrarMensaje('La fecha de salida debe ser posterior a la fecha de ingreso', 'error');
+                    return;
+                }
+                
+                // Buscar habitaciones disponibles en ese rango
+                const habitacionesDisponibles = [];
+                const todasHabitaciones = ["0","Bodega","1","2","3","Cony","4","5","6","7","8","9","10"];
+                
+                todasHabitaciones.forEach(hab => {
+                    const conflictivas = verificarSuperposicion(hab, inicio, fin);
+                    if(conflictivas.length === 0) {
+                        habitacionesDisponibles.push(hab);
+                    }
+                });
+                
+                if(habitacionesDisponibles.length > 0) {
+                    resultadoDiv.innerHTML = `
+                        <div class="mensaje success" style="display:block; margin-top:15px;">
+                            ✅ Habitaciones disponibles del ${inicio} al ${fin}:<br><br>
+                            <strong>${habitacionesDisponibles.join(', ')}</strong><br><br>
+                            ¿Quieres hacer una reservación?
+                            <div style="margin-top:10px;">
+                                <button id="confirmar-reserva-fecha">Sí, confirmar reservación</button>
+                                <button id="cancelar-resultado" class="secondary">Cancelar</button>
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('confirmar-reserva-fecha')?.addEventListener('click', () => {
+                        cerrarModal();
+                        confirmarReservacionConDatos('', inicio, fin);
+                    });
+                } else {
+                    resultadoDiv.innerHTML = `
+                        <div class="mensaje error" style="display:block; margin-top:15px;">
+                            ❌ No hay habitaciones disponibles del ${inicio} al ${fin}
+                            <div style="margin-top:10px;">
+                                <button id="cancelar-resultado" class="secondary">Cerrar</button>
+                            </div>
+                        </div>
+                    `;
+                }
+                document.getElementById('cancelar-resultado')?.addEventListener('click', () => {
+                    resultadoDiv.innerHTML = '';
+                });
+                return;
+            }
+            
+            // CASO 4: Habitación y fechas - mostrar TODAS las reservas conflictivas
+            if(habitacionSeleccionada && inicio && fin) {
+                if (new Date(fin) <= new Date(inicio)) {
+                    mostrarMensaje('La fecha de salida debe ser posterior a la fecha de ingreso', 'error');
+                    return;
+                }
+                
+                const reservasConflictivas = verificarSuperposicion(habitacionSeleccionada, inicio, fin);
+                
+                if(reservasConflictivas.length > 0) {
+                    let mensajeConflictos = '<div class="mensaje error" style="display:block; margin-top:15px;">';
+                    mensajeConflictos += `❌ Habitación ${habitacionSeleccionada} NO está disponible del ${inicio} al ${fin}<br><br>`;
+                    mensajeConflictos += '<strong>Todas las reservas que ocupan este espacio:</strong><br><br>';
+                    mensajeConflictos += '<ul style="margin-left: 20px;">';
+                    reservasConflictivas.forEach(reserva => {
+                        mensajeConflictos += `<li>${reserva.nombre || 'N/A'}: ${reserva.fechaInicio} al ${reserva.fechaFin}</li>`;
+                    });
+                    mensajeConflictos += '</ul><br>';
+                    mensajeConflictos += '<button id="btn-cerrar-conflicto" class="secondary">Cerrar</button>';
+                    mensajeConflictos += '</div>';
+                    
+                    resultadoDiv.innerHTML = mensajeConflictos;
+                    
+                    document.getElementById('btn-cerrar-conflicto')?.addEventListener('click', () => {
+                        resultadoDiv.innerHTML = '';
+                    });
+                } else {
+                    resultadoDiv.innerHTML = `
+                        <div class="mensaje success" style="display:block; margin-top:15px;">
+                            ✅ Habitación ${habitacionSeleccionada} disponible del ${inicio} al ${fin}<br>
+                            ¿Quieres confirmar esta reservación?
+                            <div style="margin-top:10px;">
+                                <button id="confirmar-si">Sí, confirmar</button>
+                                <button id="confirmar-no" class="secondary">No, cancelar</button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    document.getElementById('confirmar-si')?.addEventListener('click', () => {
+                        cerrarModal();
+                        confirmarReservacionConDatos(habitacionSeleccionada, inicio, fin);
+                    });
+                    
+                    document.getElementById('confirmar-no')?.addEventListener('click', () => {
+                        resultadoDiv.innerHTML = '';
+                    });
+                }
+                return;
+            }
+        });
+    }
+    
+    const btnCancelar = document.getElementById('btn-cancelar');
+    if(btnCancelar) {
+        btnCancelar.addEventListener('click', cerrarModal);
+    }
+}
+
+// ==========================================
+// OPERACIÓN 2: CONFIRMAR RESERVACIÓN (REDISEÑADO DOS COLUMNAS)
+// ==========================================
+
+function confirmarReservacionConDatos(habitacion, inicio, fin, origen = null) {
+    const habitacionesLista = [
+        "0 (2 Sencillas)",
+        "Bodega (1 sencilla)",
+        "1 (Doble y Sencilla)",
+        "2 (Doble y Sencilla)",
+        "3 (Sencilla)",
+        "Cony",
+        "4 (Doble)",
+        "5 (Doble)",
+        "6 (Doble)",
+        "7 (Doble)",
+        "8 (Doble y Sencilla)",
+        "9 (Doble y Sencilla)",
+        "10 (Doble)"
+    ];
+    
+    let opcionesHabitaciones = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">';
+    for(let i = 0; i < habitacionesLista.length; i++) {
+        let valorHabitacion;
+        if (i === 0) valorHabitacion = "0";
+        else if (i === 1) valorHabitacion = "Bodega";
+        else if (i === 2) valorHabitacion = "1";
+        else if (i === 3) valorHabitacion = "2";
+        else if (i === 4) valorHabitacion = "3";
+        else if (i === 5) valorHabitacion = "Cony";
+        else if (i === 6) valorHabitacion = "4";
+        else if (i === 7) valorHabitacion = "5";
+        else if (i === 8) valorHabitacion = "6";
+        else if (i === 9) valorHabitacion = "7";
+        else if (i === 10) valorHabitacion = "8";
+        else if (i === 11) valorHabitacion = "9";
+        else if (i === 12) valorHabitacion = "10";
+        else valorHabitacion = i.toString();
+        
+        let seleccionado = (valorHabitacion === habitacion) ? 'style="background: #2c5a5a;"' : 'style="background: #3a4a55;"';
+        opcionesHabitaciones += `
+            <button type="button" class="btn-hab-confirmar" data-habitacion="${valorHabitacion}" ${seleccionado} style="padding: 8px 12px; font-size: 12px; margin: 0;">
+                ${habitacionesLista[i]}
+            </button>
+        `;
+    }
+    opcionesHabitaciones += '</div>';
+    
+    const nombresUnicos = obtenerNombresUnicos();
+    const telefonosUnicos = obtenerTelefonosUnicos();
+    const correosUnicos = obtenerCorreosUnicos();
+    
+    // Botón eliminar (solo visible si se está editando una reserva desde calendario)
+    const botonEliminar = (window.reservaEditandoId && origen === 'calendario') ? 
+        `<div style="text-align: right; margin-top: 20px;"><button type="button" id="btn-eliminar-reserva" style="background: #8b3a3a; padding: 10px 20px;">🗑️ Eliminar reserva</button></div>` : '';
+    
+    const contenido = `
+        <h2>✅ Confirmar reservación</h2>
+        <p>Completa los datos del cliente</p>
+        <form id="form-reserva">
+            <div class="form-group">
+                <label>Selecciona la habitación:</label>
+                ${opcionesHabitaciones}
+                <input type="hidden" id="habitacion" value="${habitacion}">
+            </div>
+            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <div class="form-group">
+                        <label>Fecha de inicio:</label>
+                        <input type="date" id="fecha-inicio" value="${inicio || ''}">
+                    </div>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <div class="form-group">
+                        <label>Fecha de salida:</label>
+                        <input type="date" id="fecha-fin" value="${fin || ''}">
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <div class="form-group">
+                        <label>Personas:</label>
+                        <select id="personas" style="width: 100%; padding: 10px; background-color: #0f1a22; color: #fff; border: 1px solid #2c3e44; border-radius: 8px;">
+                            <option value="1">1 persona</option>
+                            <option value="2">2 personas</option>
+                            <option value="3">3 personas</option>
+                            <option value="4">4 personas</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <div class="form-group">
+                        <label>Precio por noche:</label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <button type="button" id="btn-qzl" style="background: #2c5a5a; color: white; border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer;">QZL</button>
+                            <button type="button" id="btn-us" style="background: #3a4a55; color: white; border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer;">US</button>
+                            <input type="text" id="precio" inputmode="numeric" pattern="[0-9]*" style="flex: 1; background-color: #0f1a22; color: #fff; border: 1px solid #2c3e44; padding: 10px; border-radius: 8px;" placeholder="0">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <div class="form-group">
+                        <label>Nombre:</label>
+                        <input type="text" id="nombre" list="lista-nombres" autocomplete="off" style="width: 100%; background-color: #0f1a22; color: #fff; border: 1px solid #2c3e44; padding: 10px; border-radius: 8px;">
+                        <datalist id="lista-nombres">
+                            ${nombresUnicos.map(n => `<option value="${n}">`).join('')}
+                        </datalist>
+                    </div>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <div class="form-group">
+                        <label>Teléfono:</label>
+                        <input type="tel" id="telefono" list="lista-telefonos" autocomplete="off" style="width: 100%; background-color: #0f1a22; color: #fff; border: 1px solid #2c3e44; padding: 10px; border-radius: 8px;">
+                        <datalist id="lista-telefonos">
+                            ${telefonosUnicos.map(t => `<option value="${t}">`).join('')}
+                        </datalist>
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <div class="form-group">
+                        <label>Correo:</label>
+                        <input type="email" id="email" list="lista-correos" autocomplete="off" style="width: 100%; background-color: #0f1a22; color: #fff; border: 1px solid #2c3e44; padding: 10px; border-radius: 8px;">
+                        <datalist id="lista-correos">
+                            ${correosUnicos.map(c => `<option value="${c}">`).join('')}
+                        </datalist>
+                    </div>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <div class="form-group">
+                        <label>Recomendado por:</label>
+                        <input type="text" id="recomendado" list="lista-recomendados" autocomplete="off" style="width: 100%; background-color: #0f1a22; color: #fff; border: 1px solid #2c3e44; padding: 10px; border-radius: 8px;">
+                        <datalist id="lista-recomendados">
+                            ${nombresUnicos.map(n => `<option value="${n}">`).join('')}
+                        </datalist>
+                    </div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Nota adicional:</label>
+                <textarea id="nota" rows="3" maxlength="200" style="resize: none; width: 100%; background-color: #0f1a22; color: #fff; border: 1px solid #2c3e44; padding: 10px; border-radius: 8px;"></textarea>
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: space-between; align-items: center; margin-top: 20px;">
+                <div>
+                    <button type="submit">Grabar reservación</button>
+                    <button type="button" id="btn-cancelar" class="secondary">Regresar</button>
+                </div>
+                ${botonEliminar}
+            </div>
+        </form>
+    `;
+    abrirModal(contenido);
+    
+    // Configurar botón eliminar si existe
+    const btnEliminar = document.getElementById('btn-eliminar-reserva');
+    if (btnEliminar && window.reservaEditandoId) {
+        btnEliminar.addEventListener('click', async () => {
+            if (confirm('¿Está seguro de que desea ELIMINAR esta reserva? Esta acción no se puede deshacer.')) {
+                await eliminarReservaEnNube(window.reservaEditandoId);
+                await cargarReservasDesdeNube();
+                mostrarMensaje('✅ Reserva eliminada correctamente', 'success');
+                cerrarModal();
+                delete window.reservaEditandoId;
+                if (origen === 'calendario') {
+                    visualizarPorMes();
+                }
+            }
+        });
+    }
+    
+    setTimeout(() => {
+        const fechaInicioInput = document.getElementById('fecha-inicio');
+        const fechaFinInput = document.getElementById('fecha-fin');
+        
+        if (fechaInicioInput && !fechaInicioInput.value) {
+            const hoy = new Date().toISOString().split('T')[0];
+            fechaInicioInput.value = hoy;
+        }
+        if (fechaFinInput && !fechaFinInput.value) {
+            const manana = new Date();
+            manana.setDate(manana.getDate() + 1);
+            fechaFinInput.value = manana.toISOString().split('T')[0];
+        }
+        
+        const personasSelect = document.getElementById('personas');
+        if (personasSelect && window.personasValor) {
+            personasSelect.value = window.personasValor;
+            delete window.personasValor;
+        }
+        
+        if (fechaInicioInput && fechaFinInput) {
+            fechaInicioInput.addEventListener('change', () => {
+                if (fechaInicioInput.value) {
+                    const nuevaFechaFin = new Date(fechaInicioInput.value);
+                    nuevaFechaFin.setDate(nuevaFechaFin.getDate() + 1);
+                    fechaFinInput.value = nuevaFechaFin.toISOString().split('T')[0];
+                    fechaFinInput.min = nuevaFechaFin.toISOString().split('T')[0];
+                }
+            });
+            
+            if (fechaInicioInput.value) {
+                const minFechaFin = new Date(fechaInicioInput.value);
+                minFechaFin.setDate(minFechaFin.getDate() + 1);
+                fechaFinInput.min = minFechaFin.toISOString().split('T')[0];
+            }
+        }
+    }, 100);
+    
+    let habitacionSeleccionada = habitacion;
+    
+    const botonesHab = document.querySelectorAll('.btn-hab-confirmar');
+    botonesHab.forEach(btn => {
+        btn.addEventListener('click', () => {
+            habitacionSeleccionada = btn.getAttribute('data-habitacion');
+            botonesHab.forEach(b => {
+                b.style.background = '#3a4a55';
+            });
+            btn.style.background = '#2c5a5a';
+            document.getElementById('habitacion').value = habitacionSeleccionada;
+        });
+    });
+    
+    let monedaSeleccionada = 'QZL';
+    const btnQZL = document.getElementById('btn-qzl');
+    const btnUS = document.getElementById('btn-us');
+    
+    if(btnQZL && btnUS) {
+        btnQZL.addEventListener('click', () => {
+            monedaSeleccionada = 'QZL';
+            btnQZL.style.background = '#2c5a5a';
+            btnUS.style.background = '#3a4a55';
+        });
+        
+        btnUS.addEventListener('click', () => {
+            monedaSeleccionada = 'US';
+            btnUS.style.background = '#2c5a5a';
+            btnQZL.style.background = '#3a4a55';
+        });
+    }
+    
+    const formReserva = document.getElementById('form-reserva');
+    if(formReserva) {
+        if (formReserva.mainSubmitHandler) {
+            formReserva.removeEventListener('submit', formReserva.mainSubmitHandler);
+        }
+        
+        const submitHandler = async (e) => {
+            e.preventDefault();
+            
+            const fechaInicioActual = document.getElementById('fecha-inicio').value;
+            const fechaFinActual = document.getElementById('fecha-fin').value;
+            const nombre = document.getElementById('nombre').value;
+            const email = document.getElementById('email').value;
+            const telefono = document.getElementById('telefono').value;
+            const personas = document.getElementById('personas').value;
+            const precio = document.getElementById('precio').value;
+            const recomendado = document.getElementById('recomendado').value;
+            const nota = document.getElementById('nota').value;
+            
+            if (!fechaInicioActual || !fechaFinActual) {
+                mostrarMensaje('Las fechas no pueden estar vacías', 'error');
+                return;
+            }
+            
+            if (new Date(fechaFinActual) <= new Date(fechaInicioActual)) {
+                mostrarMensaje('La fecha de salida debe ser posterior a la fecha de ingreso', 'error');
+                return;
+            }
+            
+            if (!habitacionSeleccionada) {
+                mostrarMensaje('Debes seleccionar una habitación', 'error');
+                return;
+            }
+            
+            if (precio && isNaN(parseFloat(precio))) {
+                mostrarMensaje('El precio debe ser un número', 'error');
+                return;
+            }
+            
+            if (personas && isNaN(parseInt(personas))) {
+                mostrarMensaje('El número de personas debe ser un número', 'error');
+                return;
+            }
+            
+            let conflictivas;
+            if (window.reservaEditandoId) {
+                conflictivas = verificarSuperposicion(habitacionSeleccionada, fechaInicioActual, fechaFinActual, window.reservaEditandoId);
+            } else {
+                conflictivas = verificarSuperposicion(habitacionSeleccionada, fechaInicioActual, fechaFinActual);
+            }
+            
+            if (conflictivas.length > 0) {
+                let mensaje = '<div class="mensaje error" style="display:block; margin-top:15px;">';
+                mensaje += `❌ Habitación ${habitacionSeleccionada} NO está disponible del ${fechaInicioActual} al ${fechaFinActual}<br><br>`;
+                mensaje += '<strong>Reservas que ocupan este espacio:</strong><br>';
+                conflictivas.forEach(reserva => {
+                    mensaje += `• ${reserva.nombre || 'N/A'}: ${reserva.fechaInicio} al ${reserva.fechaFin}<br>`;
+                });
+                mensaje += '<br><button id="btn-cerrar-conflicto-modal" class="secondary">Cerrar</button>';
+                mensaje += '</div>';
+                
+                const resultadoDiv = document.getElementById('resultado');
+                if (resultadoDiv) {
+                    resultadoDiv.innerHTML = mensaje;
+                    const btnCerrar = document.getElementById('btn-cerrar-conflicto-modal');
+                    if (btnCerrar) {
+                        btnCerrar.onclick = () => {
+                            resultadoDiv.innerHTML = '';
+                        };
+                    }
+                } else {
+                    mostrarMensaje(`La habitación ${habitacionSeleccionada} no está disponible en ese rango de fechas`, 'error');
+                }
+                return;
+            }
+            
+            const nombreNormalizado = normalizarNombre(nombre);
+            
+            if (window.reservaEditandoId) {
+                const nuevosDatos = {
+                    habitacion: habitacionSeleccionada,
+                    fechaInicio: fechaInicioActual,
+                    fechaFin: fechaFinActual,
+                    nombre: nombreNormalizado,
+                    email: email,
+                    telefono: telefono,
+                    personas: personas,
+                    precio: precio,
+                    moneda: monedaSeleccionada,
+                    recomendado: recomendado,
+                    nota: nota
+                };
+                
+                const resultado = await actualizarReservaEnNube(window.reservaEditandoId, nuevosDatos);
+                if (resultado) {
+                    await cargarReservasDesdeNube();
+                    mostrarMensaje(`✅ Reserva actualizada correctamente`, 'success');
+                    cerrarModal();
+                    delete window.reservaEditandoId;
+                    if (origen === 'calendario') {
+                        visualizarPorMes();
+                    }
+                } else {
+                    mostrarMensaje('Error al actualizar la reserva', 'error');
+                }
+            } else {
+                const nuevaReserva = {
+                    habitacion: habitacionSeleccionada,
+                    fechaInicio: fechaInicioActual,
+                    fechaFin: fechaFinActual,
+                    nombre: nombreNormalizado,
+                    email: email,
+                    telefono: telefono,
+                    personas: personas,
+                    precio: precio,
+                    moneda: monedaSeleccionada,
+                    recomendado: recomendado,
+                    nota: nota
+                };
+                
+                const resultado = await guardarReservaEnNube(nuevaReserva);
+                if (resultado) {
+                    await cargarReservasDesdeNube();
+                    mostrarMensaje(`✅ Reservación guardada correctamente (${monedaSeleccionada} ${precio})`, 'success');
+                    cerrarModal();
+                    if (origen === 'calendario') {
+                        visualizarPorMes();
+                    } else {
+                        setTimeout(() => {
+                            if (confirm('¿Tiene otro cuarto por reservar?')) {
+                                confirmarReservacionConDatos('', '', '');
+                            }
+                        }, 500);
+                    }
+                } else {
+                    mostrarMensaje('Error al guardar la reserva', 'error');
+                }
+            }
+        };
+        
+        formReserva.mainSubmitHandler = submitHandler;
+        formReserva.addEventListener('submit', submitHandler);
+    }
+    
+    const btnCancelar = document.getElementById('btn-cancelar');
+    if(btnCancelar) {
+        btnCancelar.addEventListener('click', cerrarModal);
+    }
+}
+
+function confirmarReservacion() {
+    confirmarReservacionConDatos('', '', '');
+}
+
+// ==========================================
+// OPERACIÓN 3: VISUALIZAR POR MES (MODAL PANTALLA COMPLETA)
+// ==========================================
+
+async function visualizarPorMes() {
+    const modalCalendario = document.getElementById('modal-calendario');
+    const contenidoCalendario = document.getElementById('contenido-calendario');
+    
+    if (!modalCalendario || !contenidoCalendario) {
+        console.error('No se encontró el modal para el calendario');
+        return;
+    }
+    
+    await cargarReservasDesdeNube();
+    
+    let añoActual = new Date().getFullYear();
+    let mesActual = new Date().getMonth();
+    
+    const nombresMeses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+    
+    const habitaciones = [
+        "0<br><span style='font-size: 8px;'>(2 Sencillas)</span>",
+        "Bodega<br><span style='font-size: 8px;'>(1 sencilla)</span>",
+        "1<br><span style='font-size: 8px;'>(Doble y Sencilla)</span>",
+        "2<br><span style='font-size: 8px;'>(Doble y Sencilla)</span>",
+        "3<br><span style='font-size: 8px;'>(Sencilla)</span>",
+        "Cony",
+        "4<br><span style='font-size: 8px;'>(Doble)</span>",
+        "5<br><span style='font-size: 8px;'>(Doble)</span>",
+        "6<br><span style='font-size: 8px;'>(Doble)</span>",
+        "7<br><span style='font-size: 8px;'>(Doble)</span>",
+        "8<br><span style='font-size: 8px;'>(Doble y Sencilla)</span>",
+        "9<br><span style='font-size: 8px;'>(Doble y Sencilla)</span>",
+        "10<br><span style='font-size: 8px;'>(Doble)</span>"
+    ];
+    
+    window.editarReservaCalendario = async function(reserva) {
+        const modalCalendario = document.getElementById('modal-calendario');
+        if (modalCalendario) {
+            modalCalendario.style.display = 'none';
+        }
+        window.reservaEditandoId = reserva.id;
+        confirmarReservacionConDatos(reserva.habitacion, reserva.fechaInicio, reserva.fechaFin, 'calendario');
+        
+        setTimeout(() => {
+            const nombreInput = document.getElementById('nombre');
+            const emailInput = document.getElementById('email');
+            const telefonoInput = document.getElementById('telefono');
+            const personasSelect = document.getElementById('personas');
+            const precioInput = document.getElementById('precio');
+            const monedaQZL = document.getElementById('btn-qzl');
+            const monedaUS = document.getElementById('btn-us');
+            const recomendadoInput = document.getElementById('recomendado');
+            const notaInput = document.getElementById('nota');
+            
+            if (nombreInput) nombreInput.value = reserva.nombre || '';
+            if (emailInput) emailInput.value = reserva.email || '';
+            if (telefonoInput) telefonoInput.value = reserva.telefono || '';
+            if (personasSelect && reserva.personas) personasSelect.value = reserva.personas;
+            if (precioInput) precioInput.value = reserva.precio || '';
+            if (reserva.moneda === 'US' && monedaUS) {
+                monedaUS.click();
+            } else if (monedaQZL) {
+                monedaQZL.click();
+            }
+            if (recomendadoInput) recomendadoInput.value = reserva.recomendado || '';
+            if (notaInput) notaInput.value = reserva.nota || '';
+            
+            const formReserva = document.getElementById('form-reserva');
+            if (formReserva && window.reservaEditandoId) {
+                if (formReserva.editSubmitHandler) {
+                    formReserva.removeEventListener('submit', formReserva.editSubmitHandler);
+                }
+                
+                const submitHandler = async (e) => {
+                    e.preventDefault();
+                    
+                    const fechaInicioActual = document.getElementById('fecha-inicio').value;
+                    const fechaFinActual = document.getElementById('fecha-fin').value;
+                    const nuevoNombre = document.getElementById('nombre').value;
+                    const nuevoEmail = document.getElementById('email').value;
+                    const nuevoTelefono = document.getElementById('telefono').value;
+                    const nuevasPersonas = document.getElementById('personas').value;
+                    const nuevoPrecio = document.getElementById('precio').value;
+                    const nuevaMoneda = document.getElementById('btn-qzl').style.background === '#2c5a5a' ? 'QZL' : 'US';
+                    const nuevoRecomendado = document.getElementById('recomendado').value;
+                    const nuevaNota = document.getElementById('nota').value;
+                    
+                    if (!fechaInicioActual || !fechaFinActual) {
+                        mostrarMensaje('Las fechas no pueden estar vacías', 'error');
+                        return;
+                    }
+                    
+                    if (new Date(fechaFinActual) <= new Date(fechaInicioActual)) {
+                        mostrarMensaje('La fecha de salida debe ser posterior a la fecha de ingreso', 'error');
+                        return;
+                    }
+                    
+                    const conflictivas = verificarSuperposicion(reserva.habitacion, fechaInicioActual, fechaFinActual, window.reservaEditandoId);
+                    if (conflictivas.length > 0) {
+                        let mensaje = '❌ No se puede editar porque la habitación ya está ocupada en ese período:<br>';
+                        conflictivas.forEach(r => {
+                            mensaje += `• ${r.nombre}: ${r.fechaInicio} al ${r.fechaFin}<br>`;
+                        });
+                        mostrarMensaje(mensaje, 'error');
+                        return;
+                    }
+                    
+                    const nuevosDatos = {
+                        habitacion: reserva.habitacion,
+                        fechaInicio: fechaInicioActual,
+                        fechaFin: fechaFinActual,
+                        nombre: normalizarNombre(nuevoNombre),
+                        email: nuevoEmail,
+                        telefono: nuevoTelefono,
+                        personas: nuevasPersonas,
+                        precio: nuevoPrecio,
+                        moneda: nuevaMoneda,
+                        recomendado: nuevoRecomendado,
+                        nota: nuevaNota
+                    };
+                    
+                    await actualizarReservaEnNube(window.reservaEditandoId, nuevosDatos);
+                    await cargarReservasDesdeNube();
+                    mostrarMensaje('✅ Reserva actualizada correctamente', 'success');
+                    cerrarModal();
+                    delete window.reservaEditandoId;
+                    
+                    visualizarPorMes();
+                };
+                
+                formReserva.editSubmitHandler = submitHandler;
+                formReserva.addEventListener('submit', submitHandler);
+            }
+        }, 200);
+    };
+    
+    window.abrirConfirmacion = function(habitacion, fechaInicio) {
+        const modalCalendario = document.getElementById('modal-calendario');
+        const contenidoCalendario = document.getElementById('contenido-calendario');
+        if (modalCalendario) {
+            modalCalendario.style.display = 'none';
+            contenidoCalendario.innerHTML = '';
+        }
+        const fechaFin = new Date(fechaInicio);
+        fechaFin.setDate(fechaFin.getDate() + 1);
+        const fechaFinStr = fechaFin.toISOString().split('T')[0];
+        confirmarReservacionConDatos(habitacion, fechaInicio, fechaFinStr, 'calendario');
+    };
+    
+    function mostrarCalendario() {
+        const ultimoDia = new Date(añoActual, mesActual + 1, 0);
+        const diasEnMes = ultimoDia.getDate();
+        
+        const anchoDia = "60px";
+        const anchoHabitacion = "94px";
+        const totalAncho = `calc(${anchoDia} + ${habitaciones.length} * ${anchoHabitacion})`;
+        
+        // Todo en un solo contenedor con scroll
+        let html = `
+            <h1 style="text-align: center; margin-bottom: 20px;">📊 Calendario de Ocupación - Casa Cony</h1>
+            <div style="display: flex; gap: 15px; justify-content: center; margin-bottom: 20px;">
+                <button id="btn-mes-anterior" style="background: #2c5a5a; padding: 10px 20px; border-radius: 8px; cursor: pointer;">◀ Mes anterior</button>
+                <span style="color:white; font-size:18px; padding:0 20px;">${nombresMeses[mesActual]} ${añoActual}</span>
+                <button id="btn-mes-siguiente" style="background: #2c5a5a; padding: 10px 20px; border-radius: 8px; cursor: pointer;">Mes siguiente ▶</button>
+            </div>
+            <div style="overflow-x: auto; max-height: 70vh; overflow-y: auto;">
+                <div style="min-width: ${totalAncho};">
+                    <!-- CABECERAS FIJAS -->
+                    <div style="display: flex; position: sticky; top: 0; background: #1e3a3a; z-index: 10;">
+                        <div style="width: ${anchoDia}; flex-shrink: 0; padding: 10px 5px; text-align: center; font-weight: bold; border: 1px solid #2c3e44;">Día</div>`;
+        
+        for(let i = 0; i < habitaciones.length; i++) {
+            html += `<div style="width: ${anchoHabitacion}; flex-shrink: 0; padding: 10px 3px; text-align: center; font-size: 11px; border: 1px solid #2c3e44;">${habitaciones[i]}</div>`;
+        }
+        
+        html += `</div>`;
+        
+        // DATOS
+        for(let dia = 1; dia <= diasEnMes; dia++) {
+            const fechaStr = `${añoActual}-${String(mesActual + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+            const fecha = new Date(añoActual, mesActual, dia);
+            const esFinDeSemana = fecha.getDay() === 0 || fecha.getDay() === 6;
+            const colorFondoFila = esFinDeSemana ? '#2a3a4a' : '#0f1a22';
+            
+            html += `<div style="display: flex; background-color: ${colorFondoFila};">`;
+            html += `<div style="width: ${anchoDia}; flex-shrink: 0; padding: 8px 4px; text-align: center; font-weight: bold; border: 1px solid #2c3e44; ${esFinDeSemana ? 'color: #ffaa66;' : ''}">${dia}</div>`;
+            
+            for(let hab = 0; hab < habitaciones.length; hab++) {
+                let numHabitacion;
+                if(hab === 0) numHabitacion = "0";
+                else if(hab === 1) numHabitacion = "Bodega";
+                else if(hab === 2) numHabitacion = "1";
+                else if(hab === 3) numHabitacion = "2";
+                else if(hab === 4) numHabitacion = "3";
+                else if(hab === 5) numHabitacion = "Cony";
+                else if(hab === 6) numHabitacion = "4";
+                else if(hab === 7) numHabitacion = "5";
+                else if(hab === 8) numHabitacion = "6";
+                else if(hab === 9) numHabitacion = "7";
+                else if(hab === 10) numHabitacion = "8";
+                else if(hab === 11) numHabitacion = "9";
+                else if(hab === 12) numHabitacion = "10";
+                else numHabitacion = hab.toString();
+                
+                const reservaDia = reservas.find(r => {
+                    const inicio = new Date(r.fechaInicio);
+                    const fin = new Date(r.fechaFin);
+                    const fechaActual = new Date(fechaStr);
+                    return r.habitacion == numHabitacion && fechaActual >= inicio && fechaActual <= fin;
+                });
+                
+                if(reservaDia) {
+                    const reservaJson = JSON.stringify(reservaDia).replace(/'/g, "\\'");
+                    let nombreMostrar = reservaDia.nombre || 'N/A';
+                    if (nombreMostrar.length > 18) {
+                        nombreMostrar = nombreMostrar.substring(0, 15) + '...';
+                    }
+                    html += `<div style="width: ${anchoHabitacion}; flex-shrink: 0; padding: 5px 2px; text-align: center; background-color: #2c5a5a; cursor: pointer; border: 1px solid #2c3e44; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" 
+                        onclick='editarReservaCalendario(${reservaJson})' title="${reservaDia.nombre || 'N/A'}">
+                        <div><strong style="font-size: 10px;">${nombreMostrar}</strong></div>
+                        <div style="font-size: 8px;">${reservaDia.personas || ''} pers</div>
+                        </div>`;
+                } else {
+                    const fechaStrDoble = `${añoActual}-${String(mesActual + 1).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+                    let habitacionDoble;
+                    if(hab === 0) habitacionDoble = "0";
+                    else if(hab === 1) habitacionDoble = "Bodega";
+                    else if(hab === 2) habitacionDoble = "1";
+                    else if(hab === 3) habitacionDoble = "2";
+                    else if(hab === 4) habitacionDoble = "3";
+                    else if(hab === 5) habitacionDoble = "Cony";
+                    else if(hab === 6) habitacionDoble = "4";
+                    else if(hab === 7) habitacionDoble = "5";
+                    else if(hab === 8) habitacionDoble = "6";
+                    else if(hab === 9) habitacionDoble = "7";
+                    else if(hab === 10) habitacionDoble = "8";
+                    else if(hab === 11) habitacionDoble = "9";
+                    else if(hab === 12) habitacionDoble = "10";
+                    else habitacionDoble = hab.toString();
+                    
+                    html += `<div style="width: ${anchoHabitacion}; flex-shrink: 0; padding: 5px 2px; text-align: center; background-color: ${colorFondoFila}; cursor: pointer; border: 1px solid #2c3e44;" 
+                        ondblclick="abrirConfirmacion('${habitacionDoble}', '${fechaStrDoble}')">&nbsp;</div>`;
+                }
+            }
+            html += `</div>`;
+        }
+        
+        html += `</div></div>`;
+        
+        contenidoCalendario.innerHTML = html;
+        
+        const btnAnterior = document.getElementById('btn-mes-anterior');
+        const btnSiguiente = document.getElementById('btn-mes-siguiente');
+        
+        if (btnAnterior) {
+            btnAnterior.onclick = () => {
+                mesActual--;
+                if (mesActual < 0) {
+                    mesActual = 11;
+                    añoActual--;
+                }
+                mostrarCalendario();
+            };
+        }
+        
+        if (btnSiguiente) {
+            btnSiguiente.onclick = () => {
+                mesActual++;
+                if (mesActual > 11) {
+                    mesActual = 0;
+                    añoActual++;
+                }
+                mostrarCalendario();
+            };
+        }
+    }
+    
+    mostrarCalendario();
+    modalCalendario.style.display = 'block';
+    
+    const closeCalendario = document.querySelector('.close-calendario');
+    if (closeCalendario) {
+        closeCalendario.onclick = () => {
+            modalCalendario.style.display = 'none';
+            contenidoCalendario.innerHTML = '';
+        };
+    }
+    
+    window.onclick = (event) => {
+        if (event.target === modalCalendario) {
+            modalCalendario.style.display = 'none';
+            contenidoCalendario.innerHTML = '';
+        }
+    };
+}
+
+// ==========================================
+// OPERACIÓN 4: REVISAR DATOS
+// ==========================================
+
+function revisarDatos() {
+    if(reservas.length === 0) {
+        mostrarMensaje('No hay reservas registradas', 'error');
+        return;
+    }
+    
+    procesarFusionDeClientes().then(() => {
+        mostrarRevisarDatos();
+    });
+}
+
+async function procesarFusionDeClientes() {
+    const grupos = {};
+    
+    reservas.forEach(reserva => {
+        const nombreNorm = normalizarNombre(reserva.nombre);
+        if (!grupos[nombreNorm]) {
+            grupos[nombreNorm] = {
+                nombreOriginal: reserva.nombre,
+                nombreNorm: nombreNorm,
+                telefonos: new Set(),
+                emails: new Set(),
+                reservas: []
+            };
+        }
+        grupos[nombreNorm].reservas.push(reserva);
+        if (reserva.telefono) grupos[nombreNorm].telefonos.add(reserva.telefono);
+        if (reserva.email) grupos[nombreNorm].emails.add(reserva.email);
+    });
+    
+    const posiblesDuplicados = [];
+    const gruposArray = Object.values(grupos);
+    
+    for (let i = 0; i < gruposArray.length; i++) {
+        for (let j = i + 1; j < gruposArray.length; j++) {
+            const grupoA = gruposArray[i];
+            const grupoB = gruposArray[j];
+            
+            let hayCoincidencia = false;
+            for (let tel of grupoA.telefonos) {
+                if (grupoB.telefonos.has(tel)) {
+                    hayCoincidencia = true;
+                    break;
+                }
+            }
+            if (!hayCoincidencia) {
+                for (let email of grupoA.emails) {
+                    if (grupoB.emails.has(email)) {
+                        hayCoincidencia = true;
+                        break;
+                    }
+                }
+            }
+            
+            if (hayCoincidencia && grupoA.nombreNorm !== grupoB.nombreNorm) {
+                posiblesDuplicados.push({
+                    nombre1: grupoA.nombreOriginal,
+                    nombre2: grupoB.nombreOriginal,
+                    telefono1: Array.from(grupoA.telefonos)[0] || '',
+                    telefono2: Array.from(grupoB.telefonos)[0] || '',
+                    email1: Array.from(grupoA.emails)[0] || '',
+                    email2: Array.from(grupoB.emails)[0] || '',
+                    reservas1: grupoA.reservas,
+                    reservas2: grupoB.reservas,
+                    grupoA: grupoA,
+                    grupoB: grupoB
+                });
+            }
+        }
+    }
+    
+    for (let duplicado of posiblesDuplicados) {
+        const confirmar = await new Promise((resolve) => {
+            const modalConfirm = document.createElement('div');
+            modalConfirm.className = 'modal';
+            modalConfirm.style.display = 'block';
+            modalConfirm.innerHTML = `
+                <div class="modal-content" style="max-width: 500px;">
+                    <h3>⚠️ Posible cliente duplicado</h3>
+                    <p><strong>Cliente 1:</strong> ${duplicado.nombre1}<br>
+                    ${duplicado.telefono1 ? `📞 ${duplicado.telefono1}<br>` : ''}
+                    ${duplicado.email1 ? `📧 ${duplicado.email1}<br>` : ''}</p>
+                    <p><strong>Cliente 2:</strong> ${duplicado.nombre2}<br>
+                    ${duplicado.telefono2 ? `📞 ${duplicado.telefono2}<br>` : ''}
+                    ${duplicado.email2 ? `📧 ${duplicado.email2}<br>` : ''}</p>
+                    <p>¿Son la misma persona?</p>
+                    <button id="btn-confirmar-si" style="background: #2c5a5a;">Sí, unificar</button>
+                    <button id="btn-confirmar-no" class="secondary">No, mantener separados</button>
+                </div>
+            `;
+            document.body.appendChild(modalConfirm);
+            
+            modalConfirm.querySelector('#btn-confirmar-si').onclick = () => {
+                modalConfirm.remove();
+                resolve(true);
+            };
+            modalConfirm.querySelector('#btn-confirmar-no').onclick = () => {
+                modalConfirm.remove();
+                resolve(false);
+            };
+        });
+        
+        if (confirmar) {
+            let nombreUnificado = duplicado.nombre1;
+            let telefonoUnificado = '';
+            let emailUnificado = '';
+            
+            if (duplicado.nombre2.length > duplicado.nombre1.length) {
+                nombreUnificado = duplicado.nombre2;
+            }
+            
+            if (duplicado.telefono1 && duplicado.telefono2) {
+                telefonoUnificado = duplicado.telefono1.length >= duplicado.telefono2.length ? duplicado.telefono1 : duplicado.telefono2;
+            } else if (duplicado.telefono1) {
+                telefonoUnificado = duplicado.telefono1;
+            } else if (duplicado.telefono2) {
+                telefonoUnificado = duplicado.telefono2;
+            }
+            
+            if (duplicado.email1 && duplicado.email2) {
+                emailUnificado = duplicado.email1.length >= duplicado.email2.length ? duplicado.email1 : duplicado.email2;
+            } else if (duplicado.email1) {
+                emailUnificado = duplicado.email1;
+            } else if (duplicado.email2) {
+                emailUnificado = duplicado.email2;
+            }
+            
+            const todasReservas = [...duplicado.reservas1, ...duplicado.reservas2];
+            for (let reserva of todasReservas) {
+                reserva.nombre = nombreUnificado;
+                if (telefonoUnificado) reserva.telefono = telefonoUnificado;
+                if (emailUnificado) reserva.email = emailUnificado;
+                await actualizarReservaEnNube(reserva.id, reserva);
+            }
+            await cargarReservasDesdeNube();
+            mostrarMensaje(`✅ Clientes unificados como "${nombreUnificado}"`, 'success');
+        }
+    }
+}
+
+function mostrarRevisarDatos() {
+    const añoActual = new Date().getFullYear();
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    
+    const clientes = {};
+    
+    reservas.forEach(reserva => {
+        const nombreNorm = normalizarNombre(reserva.nombre);
+        const clave = `${nombreNorm}|${reserva.telefono}`;
+        
+        if(!clientes[clave]) {
+            clientes[clave] = {
+                nombre: reserva.nombre,
+                telefono: reserva.telefono,
+                email: reserva.email,
+                recomendado: reserva.recomendado || '',
+                reservasEnAño: 0,
+                diasEfectivosAño: 0,
+                sumaPrecios: 0,
+                moneda: reserva.moneda || 'QZL',
+                reservasDetalle: []
+            };
+        }
+        
+        const inicio = new Date(reserva.fechaInicio);
+        const fin = new Date(reserva.fechaFin);
+        const añoReserva = inicio.getFullYear();
+        
+        if(añoReserva === añoActual) {
+            clientes[clave].reservasEnAño++;
+            const precioNum = parseFloat(reserva.precio) || 0;
+            clientes[clave].sumaPrecios += precioNum;
+            clientes[clave].moneda = reserva.moneda || clientes[clave].moneda;
+        }
+        
+        let inicioEfectivo = new Date(inicio);
+        let finEfectivo = new Date(fin);
+        
+        if(finEfectivo > hoy) {
+            finEfectivo = hoy;
+        }
+        
+        if(inicioEfectivo <= finEfectivo && añoReserva === añoActual) {
+            const dias = Math.ceil((finEfectivo - inicioEfectivo) / (1000 * 60 * 60 * 24));
+            if(dias > 0) {
+                clientes[clave].diasEfectivosAño += dias;
+            }
+        }
+        
+        clientes[clave].reservasDetalle.push(reserva);
+    });
+    
+    const listaClientes = Object.values(clientes).sort((a, b) => a.nombre.localeCompare(b.nombre));
+    
+    let tablaHTML = `
+        <h2>📋 Revisar datos de clientes</h2>
+        <p>Año actual: ${añoActual} | Hoy: ${hoy.toLocaleDateString()}</p>
+        <div style="overflow-x: auto; max-height: 500px; overflow-y: auto;">
+            <table style="width: 100%; min-width: 750px;">
+                <thead>
+                    <tr style="position: sticky; top: 0; background: #1e3a3a;">
+                        <th>Cliente</th>
+                        <th>Teléfono</th>
+                        <th>Correo</th>
+                        <th># Reservas en ${añoActual}</th>
+                        <th>Días efectivos en ${añoActual}</th>
+                        <th>Precio por noche</th>
+                        <th>Recomendado por</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    listaClientes.forEach(cliente => {
+        // Teléfono clicable (WhatsApp)
+        let telefonoHtml = cliente.telefono || 'Sin teléfono';
+        if (cliente.telefono) {
+            let numeroLimpio = cliente.telefono.replace(/[^0-9]/g, '');
+            telefonoHtml = `<a href="https://wa.me/${numeroLimpio}" target="_blank" style="color: #5a9c9c; text-decoration: none;">📞 ${cliente.telefono}</a>`;
+        }
+        
+        // Correo clicable
+        let emailHtml = cliente.email || 'Sin correo';
+        if (cliente.email) {
+            emailHtml = `<a href="mailto:${cliente.email}" style="color: #5a9c9c; text-decoration: none;">📧 ${cliente.email}</a>`;
+        }
+        
+        tablaHTML += `
+            <tr>
+                <td><strong>${cliente.nombre || 'Sin nombre'}</strong></td>
+                <td>${telefonoHtml}</td>
+                <td>${emailHtml}</td>
+                <td style="text-align: center;">${cliente.reservasEnAño}</td>
+                <td style="text-align: center;">${cliente.diasEfectivosAño}</td>
+                <td style="text-align: center;">${cliente.sumaPrecios > 0 ? (cliente.sumaPrecios / cliente.reservasEnAño).toFixed(2) : 'N/A'} ${cliente.moneda || ''}</td>
+                <td style="text-align: center;">${cliente.recomendado || 'No especificado'}</td>
+                <td><button class="btn-ver-reservas" data-clave="${cliente.nombre}|${cliente.telefono}" style="background: #2c5a5a; padding: 5px 10px; font-size: 11px;">Ver reservas</button></td>
+            </tr>
+        `;
+    });
+    
+    tablaHTML += `
+                </tbody>
+            </table>
+        </div>
+        <button class="secondary" id="btn-cerrar-datos" style="margin-top: 15px;">Cerrar</button>
+    `;
+    
+    abrirModal(tablaHTML);
+    
+    document.querySelectorAll('.btn-ver-reservas').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const clave = btn.getAttribute('data-clave');
+            const cliente = clientes[clave];
+            
+            if (!cliente) {
+                mostrarMensaje('Error: No se encontró el cliente', 'error');
+                return;
+            }
+            
+            let reservasHTML = `
+                <h3>📅 Reservas de ${cliente.nombre}</h3>
+                <div style="overflow-x: auto; max-height: 400px; overflow-y: auto;">
+                    <table style="width: 100%; min-width: 700px;">
+                        <thead>
+                            <tr style="position: sticky; top: 0; background: #1e3a3a;">
+                                <th>Habitación</th>
+                                <th>Fecha inicio</th>
+                                <th>Fecha fin</th>
+                                <th>Personas</th>
+                                <th>Días totales</th>
+                                <th>Días efectivos (hoy)</th>
+                                <th>Precio por noche</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            cliente.reservasDetalle.forEach(reserva => {
+                const inicio = new Date(reserva.fechaInicio);
+                const fin = new Date(reserva.fechaFin);
+                const hoy = new Date();
+                hoy.setHours(0, 0, 0, 0);
+                
+                const diasTotales = Math.ceil((fin - inicio) / (1000 * 60 * 60 * 24));
+                
+                let diasEfectivos = 0;
+                let finEfectivo = new Date(fin);
+                if(finEfectivo > hoy) {
+                    finEfectivo = hoy;
+                }
+                if(inicio <= finEfectivo) {
+                    diasEfectivos = Math.ceil((finEfectivo - inicio) / (1000 * 60 * 60 * 24));
+                }
+                
+                reservasHTML += `
+                    <tr>
+                        <td style="text-align: center;">${reserva.habitacion}</td>
+                        <td style="text-align: center;">${new Date(reserva.fechaInicio).toLocaleDateString('es-ES')}</td>
+                        <td style="text-align: center;">${new Date(reserva.fechaFin).toLocaleDateString('es-ES')}</td>
+                        <td style="text-align: center;">${reserva.personas || 'N/A'}</td>
+                        <td style="text-align: center;">${diasTotales}</td>
+                        <td style="text-align: center;">${diasEfectivos}</td>
+                        <td style="text-align: center;">${reserva.moneda || ''} ${reserva.precio || ''}</td>
+                    </tr>
+                `;
+            });
+            
+            reservasHTML += `
+                        </tbody>
+                    </table>
+                </div>
+                <button id="btn-cerrar-detalle" class="secondary" style="margin-top: 15px;">Cerrar</button>
+            `;
+            
+            const modalDetalle = document.createElement('div');
+            modalDetalle.id = 'modal-detalle-cliente';
+            modalDetalle.className = 'modal';
+            modalDetalle.innerHTML = `
+                <div class="modal-content" style="max-width: 750px;">
+                    <span class="close-detalle" style="float: right; cursor: pointer;">&times;</span>
+                    <div id="detalle-reservas">${reservasHTML}</div>
+                </div>
+            `;
+            document.body.appendChild(modalDetalle);
+            modalDetalle.style.display = 'block';
+            
+            modalDetalle.querySelector('.close-detalle').addEventListener('click', () => {
+                modalDetalle.remove();
+            });
+            
+            const btnCerrar = document.getElementById('btn-cerrar-detalle');
+            if(btnCerrar) {
+                btnCerrar.addEventListener('click', () => {
+                    modalDetalle.remove();
+                });
+            }
+        });
+    });
+    
+    const btnCerrar = document.getElementById('btn-cerrar-datos');
+    if(btnCerrar) {
+        btnCerrar.addEventListener('click', cerrarModal);
+    }
+}
+
+// ==========================================
+// OPERACIÓN 5: CLIENTE Y RECOMENDACIÓN (TABLA PLANA - SIN AGRUPAR)
+// ==========================================
+
+function clienteYRecomendacion() {
+    if(reservas.length === 0) {
+        mostrarMensaje('No hay reservas registradas', 'error');
+        return;
+    }
+    
+    procesarFusionDeClientes().then(() => {
+        mostrarClienteYRecomendacion();
+    });
+}
+
+function mostrarClienteYRecomendacion() {
+    const reservasOrdenadas = [...reservas].sort((a, b) => a.fechaInicio.localeCompare(b.fechaInicio));
+    
+    let tablaHTML = `
+        <h2>👤 Editar información de reservas</h2>
+        <p>Selecciona una reserva para editarla</p>
+        <div style="overflow-x: auto; max-height: 500px; overflow-y: auto;">
+            <table style="width: 100%; min-width: 1200px; border-collapse: collapse;">
+                <thead>
+                    <tr style="position: sticky; top: 0; background: #1e3a3a;">
+                        <th style="padding: 10px;">Habitación</th>
+                        <th style="padding: 10px;">Fecha inicio</th>
+                        <th style="padding: 10px;">Fecha fin</th>
+                        <th style="padding: 10px;">Nombre</th>
+                        <th style="padding: 10px;">Teléfono</th>
+                        <th style="padding: 10px;">Correo</th>
+                        <th style="padding: 10px;">Personas</th>
+                        <th style="padding: 10px;">Precio/noche</th>
+                        <th style="padding: 10px;">Moneda</th>
+                        <th style="padding: 10px;">Recomendado por</th>
+                        <th style="padding: 10px;">Nota</th>
+                        <th style="padding: 10px;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+    
+    reservasOrdenadas.forEach(reserva => {
+        // Teléfono clicable (WhatsApp)
+        let telefonoHtml = reserva.telefono || '';
+        if (reserva.telefono) {
+            let numeroLimpio = reserva.telefono.replace(/[^0-9]/g, '');
+            telefonoHtml = `<a href="https://wa.me/${numeroLimpio}" target="_blank" style="color: #5a9c9c; text-decoration: none;">📞 ${reserva.telefono}</a>`;
+        }
+        
+        // Correo clicable
+        let emailHtml = reserva.email || '';
+        if (reserva.email) {
+            emailHtml = `<a href="mailto:${reserva.email}" style="color: #5a9c9c; text-decoration: none;">📧 ${reserva.email}</a>`;
+        }
+        
+        tablaHTML += `
+            <tr>
+                <td style="text-align: center; padding: 8px;">${reserva.habitacion || 'N/A'}</td>
+                <td style="text-align: center; padding: 8px;">${new Date(reserva.fechaInicio).toLocaleDateString('es-ES')}</td>
+                <td style="text-align: center; padding: 8px;">${new Date(reserva.fechaFin).toLocaleDateString('es-ES')}</td>
+                <td style="padding: 8px;">${reserva.nombre || ''}</td>
+                <td style="padding: 8px;">${telefonoHtml}</td>
+                <td style="padding: 8px;">${emailHtml}</td>
+                <td style="text-align: center; padding: 8px;">${reserva.personas || 'N/A'}</td>
+                <td style="text-align: center; padding: 8px;">${reserva.precio || '0'}</td>
+                <td style="text-align: center; padding: 8px;">${reserva.moneda || 'QZL'}</td>
+                <td style="padding: 8px;">${reserva.recomendado || ''}</td>
+                <td style="padding: 8px;">${reserva.nota || ''}</td>
+                <td style="text-align: center; padding: 8px;">
+                    <button class="btn-editar-reserva-directo" 
+                        data-id="${reserva.id}" 
+                        data-habitacion="${reserva.habitacion}" 
+                        data-fechainicio="${reserva.fechaInicio}" 
+                        data-fechafin="${reserva.fechaFin}" 
+                        data-nombre="${reserva.nombre}" 
+                        data-email="${reserva.email || ''}" 
+                        data-telefono="${reserva.telefono || ''}" 
+                        data-personas="${reserva.personas || ''}" 
+                        data-precio="${reserva.precio || ''}" 
+                        data-moneda="${reserva.moneda || 'QZL'}" 
+                        data-recomendado="${reserva.recomendado || ''}" 
+                        data-nota="${reserva.nota || ''}" 
+                        style="background: #2c5a5a; padding: 5px 12px; border-radius: 5px; cursor: pointer;">✏️ Editar</button>
+                </td>
+            </tr>
+        `;
+    });
+    
+    tablaHTML += `
+                </tbody>
+            </table>
+        </div>
+        <button class="secondary" id="btn-cerrar-cliente" style="margin-top: 15px;">Cerrar</button>
+    `;
+    
+    abrirModal(tablaHTML);
+    
+    document.querySelectorAll('.btn-editar-reserva-directo').forEach(btnEditar => {
+        btnEditar.addEventListener('click', () => {
+            const id = btnEditar.getAttribute('data-id');
+            const habitacion = btnEditar.getAttribute('data-habitacion');
+            const fechaInicio = btnEditar.getAttribute('data-fechainicio');
+            const fechaFin = btnEditar.getAttribute('data-fechafin');
+            const nombre = btnEditar.getAttribute('data-nombre');
+            const email = btnEditar.getAttribute('data-email');
+            const telefono = btnEditar.getAttribute('data-telefono');
+            const personas = btnEditar.getAttribute('data-personas');
+            const precio = btnEditar.getAttribute('data-precio');
+            const moneda = btnEditar.getAttribute('data-moneda');
+            const recomendado = btnEditar.getAttribute('data-recomendado');
+            const nota = btnEditar.getAttribute('data-nota');
+            
+            window.reservaEditandoId = id;
+            cerrarModal();
+            abrirEdicionReservaDirecta(habitacion, fechaInicio, fechaFin, nombre, email, telefono, personas, precio, moneda, recomendado, nota);
+        });
+    });
+    
+    const btnCerrar = document.getElementById('btn-cerrar-cliente');
+    if(btnCerrar) {
+        btnCerrar.addEventListener('click', cerrarModal);
+    }
+}
+
+function abrirEdicionReservaDirecta(habitacion, fechaInicio, fechaFin, nombre, email, telefono, personas, precio, moneda, recomendado, nota) {
+    // Guardar el ID de edición ANTES de abrir el formulario
+    const idEditando = window.reservaEditandoId;
+    
+    confirmarReservacionConDatos(habitacion, fechaInicio, fechaFin);
+    
+    setTimeout(() => {
+        const nombreInput = document.getElementById('nombre');
+        const emailInput = document.getElementById('email');
+        const telefonoInput = document.getElementById('telefono');
+        const personasSelect = document.getElementById('personas');
+        const precioInput = document.getElementById('precio');
+        const monedaQZL = document.getElementById('btn-qzl');
+        const monedaUS = document.getElementById('btn-us');
+        const recomendadoInput = document.getElementById('recomendado');
+        const notaInput = document.getElementById('nota');
+        
+        if (nombreInput) nombreInput.value = nombre;
+        if (emailInput) emailInput.value = email;
+        if (telefonoInput) telefonoInput.value = telefono;
+        if (personasSelect && personas) personasSelect.value = personas;
+        if (precioInput) precioInput.value = precio;
+        if (moneda === 'US' && monedaUS) {
+            monedaUS.click();
+        } else if (monedaQZL) {
+            monedaQZL.click();
+        }
+        if (recomendadoInput) recomendadoInput.value = recomendado;
+        if (notaInput) notaInput.value = nota;
+        
+        const formReserva = document.getElementById('form-reserva');
+        if (formReserva && idEditando) {
+            // Remover cualquier handler anterior de edición
+            if (formReserva.editSubmitHandler) {
+                formReserva.removeEventListener('submit', formReserva.editSubmitHandler);
+            }
+            // Remover también el handler principal para que no interfiera
+            if (formReserva.mainSubmitHandler) {
+                formReserva.removeEventListener('submit', formReserva.mainSubmitHandler);
+            }
+            
+            const submitHandler = async (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                
+                const fechaInicioActual = document.getElementById('fecha-inicio').value;
+                const fechaFinActual = document.getElementById('fecha-fin').value;
+                const nuevoNombre = document.getElementById('nombre').value;
+                const nuevoEmail = document.getElementById('email').value;
+                const nuevoTelefono = document.getElementById('telefono').value;
+                const nuevasPersonas = document.getElementById('personas').value;
+                const nuevoPrecio = document.getElementById('precio').value;
+                const nuevaMoneda = document.getElementById('btn-qzl').style.background === '#2c5a5a' ? 'QZL' : 'US';
+                const nuevoRecomendado = document.getElementById('recomendado').value;
+                const nuevaNota = document.getElementById('nota').value;
+                
+                if (!fechaInicioActual || !fechaFinActual) {
+                    mostrarMensaje('Las fechas no pueden estar vacías', 'error');
+                    return;
+                }
+                
+                if (new Date(fechaFinActual) <= new Date(fechaInicioActual)) {
+                    mostrarMensaje('La fecha de salida debe ser posterior a la fecha de ingreso', 'error');
+                    return;
+                }
+                
+                const conflictivas = verificarSuperposicion(habitacion, fechaInicioActual, fechaFinActual, idEditando);
+                if (conflictivas.length > 0) {
+                    let mensaje = '❌ No se puede editar porque la habitación ya está ocupada en ese período:<br>';
+                    conflictivas.forEach(r => {
+                        mensaje += `• ${r.nombre}: ${r.fechaInicio} al ${r.fechaFin}<br>`;
+                    });
+                    mostrarMensaje(mensaje, 'error');
+                    return;
+                }
+                
+                const nuevosDatos = {
+                    habitacion: habitacion,
+                    fechaInicio: fechaInicioActual,
+                    fechaFin: fechaFinActual,
+                    nombre: normalizarNombre(nuevoNombre),
+                    email: nuevoEmail,
+                    telefono: nuevoTelefono,
+                    personas: nuevasPersonas,
+                    precio: nuevoPrecio,
+                    moneda: nuevaMoneda,
+                    recomendado: nuevoRecomendado,
+                    nota: nuevaNota
+                };
+                
+                await actualizarReservaEnNube(idEditando, nuevosDatos);
+                await cargarReservasDesdeNube();
+                mostrarMensaje('✅ Reserva actualizada correctamente', 'success');
+                cerrarModal();
+                delete window.reservaEditandoId;
+                
+                clienteYRecomendacion();
+            };
+            
+            formReserva.editSubmitHandler = submitHandler;
+            formReserva.addEventListener('submit', submitHandler);
+        }
+    }, 200);
+}
+
+// ==========================================
+// OPERACIÓN 6: CANCELAR O RECALENDARIZAR
+// ==========================================
+
+function cancelarOReCalendarizar() {
+    const habitacionesLista = [
+        "0 (2 Sencillas)",
+        "Bodega (1 sencilla)",
+        "1 (Doble y Sencilla)",
+        "2 (Doble y Sencilla)",
+        "3 (Sencilla)",
+        "Cony",
+        "4 (Doble)",
+        "5 (Doble)",
+        "6 (Doble)",
+        "7 (Doble)",
+        "8 (Doble y Sencilla)",
+        "9 (Doble y Sencilla)",
+        "10 (Doble)"
+    ];
+    
+    const nombresUnicos = [...new Set(reservas.map(r => normalizarNombre(r.nombre)).filter(n => n && n.trim() !== ''))].sort();
+    
+    let opcionesHabitaciones = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">';
+    for(let i = 0; i < habitacionesLista.length; i++) {
+        let valorHabitacion;
+        if (i === 0) valorHabitacion = "0";
+        else if (i === 1) valorHabitacion = "Bodega";
+        else if (i === 2) valorHabitacion = "1";
+        else if (i === 3) valorHabitacion = "2";
+        else if (i === 4) valorHabitacion = "3";
+        else if (i === 5) valorHabitacion = "Cony";
+        else if (i === 6) valorHabitacion = "4";
+        else if (i === 7) valorHabitacion = "5";
+        else if (i === 8) valorHabitacion = "6";
+        else if (i === 9) valorHabitacion = "7";
+        else if (i === 10) valorHabitacion = "8";
+        else if (i === 11) valorHabitacion = "9";
+        else if (i === 12) valorHabitacion = "10";
+        else valorHabitacion = i.toString();
+        
+        opcionesHabitaciones += `
+            <button type="button" class="btn-hab-buscar" data-habitacion="${valorHabitacion}" style="background: #3a4a55; padding: 8px 12px; font-size: 12px; margin: 0;">
+                ${habitacionesLista[i]}
+            </button>
+        `;
+    }
+    opcionesHabitaciones += '</div>';
+    
+    let opcionesNombres = '';
+    if(nombresUnicos.length > 0) {
+        opcionesNombres = `
+            <div class="form-group">
+                <label>O buscar por nombre:</label>
+                <input type="text" id="buscar-nombre" list="lista-nombres" autocomplete="off" style="width: 100%; background-color: #0f1a22; color: #fff; border: 1px solid #2c3e44; padding: 10px; border-radius: 8px;" placeholder="Escribe el nombre del cliente">
+                <datalist id="lista-nombres">
+                    ${nombresUnicos.map(n => `<option value="${n}">`).join('')}
+                </datalist>
+            </div>
+        `;
+    }
+    
+    const contenido = `
+        <h2>🔄 Cancelar o Recalendarizar reserva</h2>
+        <p>Selecciona habitación o escribe el nombre del cliente</p>
+        <div class="form-group">
+            <label>Selecciona la habitación:</label>
+            ${opcionesHabitaciones}
+            <input type="hidden" id="habitacion-buscar" value="">
+        </div>
+        ${opcionesNombres}
+        <div class="form-group">
+            <label>Fecha de inicio (opcional):</label>
+            <input type="date" id="buscar-fecha">
+        </div>
+        <button id="btn-buscar">Buscar reserva</button>
+        <button class="secondary" id="btn-cancelar-busqueda">Cancelar</button>
+        <div id="resultado-busqueda" style="margin-top: 20px;"></div>
+    `;
+    abrirModal(contenido);
+    
+    let habitacionSeleccionada = '';
+    let nombreSeleccionado = '';
+    
+    const botonesHab = document.querySelectorAll('.btn-hab-buscar');
+    botonesHab.forEach(btn => {
+        btn.addEventListener('click', () => {
+            habitacionSeleccionada = btn.getAttribute('data-habitacion');
+            nombreSeleccionado = '';
+            const inputNombre = document.getElementById('buscar-nombre');
+            if(inputNombre) inputNombre.value = '';
+            botonesHab.forEach(b => {
+                b.style.background = '#3a4a55';
+            });
+            btn.style.background = '#2c5a5a';
+            document.getElementById('habitacion-buscar').value = habitacionSeleccionada;
+        });
+    });
+    
+    const inputNombre = document.getElementById('buscar-nombre');
+    if(inputNombre) {
+        inputNombre.addEventListener('input', (e) => {
+            nombreSeleccionado = e.target.value;
+            if(nombreSeleccionado) {
+                habitacionSeleccionada = '';
+                botonesHab.forEach(b => {
+                    b.style.background = '#3a4a55';
+                });
+                document.getElementById('habitacion-buscar').value = '';
+            }
+        });
+    }
+    
+    const btnBuscar = document.getElementById('btn-buscar');
+    if(btnBuscar) {
+        btnBuscar.addEventListener('click', () => {
+            const fechaInicio = document.getElementById('buscar-fecha').value;
+            
+            let reservasEncontradas = [];
+            
+            if(!habitacionSeleccionada && !nombreSeleccionado) {
+                mostrarMensaje('Debes seleccionar una habitación o escribir un nombre', 'error');
+                return;
+            }
+            
+            if(habitacionSeleccionada) {
+                reservasEncontradas = reservas.filter(r => r.habitacion === habitacionSeleccionada);
+                if(fechaInicio) {
+                    reservasEncontradas = reservasEncontradas.filter(r => r.fechaInicio === fechaInicio);
+                }
+            } else if(nombreSeleccionado) {
+                const nombreNorm = normalizarNombre(nombreSeleccionado);
+                reservasEncontradas = reservas.filter(r => normalizarNombre(r.nombre) === nombreNorm);
+                if(fechaInicio) {
+                    reservasEncontradas = reservasEncontradas.filter(r => r.fechaInicio === fechaInicio);
+                }
+            }
+            
+            const resultadoDiv = document.getElementById('resultado-busqueda');
+            
+            if(reservasEncontradas.length === 0) {
+                resultadoDiv.innerHTML = `<div class="mensaje error" style="display:block;">❌ No se encontraron reservas con esos datos</div>`;
+                return;
+            }
+            
+            let resultadosHTML = `<div style="max-height: 400px; overflow-y: auto;">`;
+            reservasEncontradas.forEach((reserva, idx) => {
+                resultadosHTML += `
+                    <div style="background: #0f1a22; padding: 15px; border-radius: 10px; margin-top: 10px;">
+                        <h3>📋 Reserva ${idx + 1}</h3>
+                        <p><strong>Habitación:</strong> ${reserva.habitacion}</p>
+                        <p><strong>Fecha inicio:</strong> ${reserva.fechaInicio}</p>
+                        <p><strong>Fecha salida:</strong> ${reserva.fechaFin}</p>
+                        <p><strong>Nombre:</strong> ${reserva.nombre || ''}</p>
+                        <p><strong>Correo:</strong> ${reserva.email || ''}</p>
+                        <p><strong>Teléfono:</strong> ${reserva.telefono || ''}</p>
+                        <p><strong>Personas:</strong> ${reserva.personas || ''}</p>
+                        <p><strong>Precio:</strong> ${reserva.moneda || ''} ${reserva.precio || ''}</p>
+                        <p><strong>Recomendado por:</strong> ${reserva.recomendado || ''}</p>
+                        <p><strong>Nota:</strong> ${reserva.nota || ''}</p>
+                        <div style="display: flex; gap: 10px; margin-top: 15px;">
+                            <button class="btn-cancelar-reserva" data-habitacion="${reserva.habitacion}" data-fecha="${reserva.fechaInicio}" style="background: #8b3a3a;">🗑️ Cancelar reserva</button>
+                            <button class="btn-recalendarizar" data-habitacion="${reserva.habitacion}" data-fecha="${reserva.fechaInicio}" data-fin="${reserva.fechaFin}" style="background: #2c5a5a;">📅 Recalendarizar</button>
+                        </div>
+                    </div>
+                `;
+            });
+            resultadosHTML += `</div>`;
+            resultadoDiv.innerHTML = resultadosHTML;
+            
+            document.querySelectorAll('.btn-cancelar-reserva').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const hab = btn.getAttribute('data-habitacion');
+                    const fecha = btn.getAttribute('data-fecha');
+                    mostrarFormularioCancelacion(hab, fecha, resultadoDiv);
+                });
+            });
+            
+            document.querySelectorAll('.btn-recalendarizar').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const hab = btn.getAttribute('data-habitacion');
+                    const fecha = btn.getAttribute('data-fecha');
+                    const fechaFin = btn.getAttribute('data-fin');
+                    mostrarFormularioRecalendarizar(hab, fecha, fechaFin, resultadoDiv);
+                });
+            });
+        });
+    }
+    
+    function mostrarFormularioCancelacion(habitacion, fechaInicio, resultadoDiv) {
+        resultadoDiv.innerHTML = `
+            <div style="background: #0f1a22; padding: 15px; border-radius: 10px; margin-top: 10px;">
+                <h3>🗑️ Cancelar reserva</h3>
+                <div class="form-group">
+                    <label>Describe la razón de cancelación:</label>
+                    <textarea id="razon-cancelacion" rows="3" style="width:100%; background-color:#0f1a22; color:#fff; border:1px solid #2c3e44; padding:10px; border-radius:8px;"></textarea>
+                </div>
+                <button id="btn-confirmar-cancelacion">Confirmar cancelación</button>
+                <button id="btn-volver" class="secondary">Volver</button>
+            </div>
+        `;
+        
+        document.getElementById('btn-confirmar-cancelacion').addEventListener('click', async () => {
+            const razon = document.getElementById('razon-cancelacion').value;
+            const index = reservas.findIndex(r => r.habitacion === habitacion && r.fechaInicio === fechaInicio);
+            if(index !== -1) {
+                const reservaAEliminar = reservas[index];
+                if(reservaAEliminar.id) {
+                    await eliminarReservaEnNube(reservaAEliminar.id);
+                    await cargarReservasDesdeNube();
+                    mostrarMensaje(`✅ Reserva cancelada. Razón: ${razon || 'No especificada'}`, 'success');
+                    cerrarModal();
+                } else {
+                    mostrarMensaje('Error: reserva sin ID', 'error');
+                }
+            }
+        });
+        
+        document.getElementById('btn-volver').addEventListener('click', () => {
+            cancelarOReCalendarizar();
+        });
+    }
+    
+    function mostrarFormularioRecalendarizar(habitacion, fechaInicio, fechaFinActual, resultadoDiv) {
+        resultadoDiv.innerHTML = `
+            <div style="background: #0f1a22; padding: 15px; border-radius: 10px; margin-top: 10px;">
+                <h3>📅 Recalendarizar reserva</h3>
+                <div class="form-group">
+                    <label>Nueva fecha de inicio:</label>
+                    <input type="date" id="nueva-fecha-inicio" value="${fechaInicio}">
+                </div>
+                <div class="form-group">
+                    <label>Nueva fecha de salida:</label>
+                    <input type="date" id="nueva-fecha-fin" value="${fechaFinActual}">
+                </div>
+                <button id="btn-confirmar-recalendarizar">Confirmar cambios</button>
+                <button id="btn-volver" class="secondary">Volver</button>
+            </div>
+        `;
+        
+        document.getElementById('btn-confirmar-recalendarizar').addEventListener('click', async () => {
+            const nuevaInicio = document.getElementById('nueva-fecha-inicio').value;
+            const nuevaFin = document.getElementById('nueva-fecha-fin').value;
+            
+            if(!nuevaInicio || !nuevaFin) {
+                mostrarMensaje('Completa ambas fechas', 'error');
+                return;
+            }
+            
+            const conflictivas = verificarSuperposicion(habitacion, nuevaInicio, nuevaFin, reservas.find(r => r.habitacion === habitacion && r.fechaInicio === fechaInicio)?.id);
+            
+            if (conflictivas.length > 0) {
+                let mensaje = '❌ No se puede recalendarizar porque la habitación ya está ocupada en ese período:<br>';
+                conflictivas.forEach(r => {
+                    mensaje += `• ${r.nombre}: ${r.fechaInicio} al ${r.fechaFin}<br>`;
+                });
+                mostrarMensaje(mensaje, 'error');
+                return;
+            }
+            
+            const index = reservas.findIndex(r => r.habitacion === habitacion && r.fechaInicio === fechaInicio);
+            if(index !== -1) {
+                reservas[index].fechaInicio = nuevaInicio;
+                reservas[index].fechaFin = nuevaFin;
+                if(reservas[index].id) {
+                    await actualizarReservaEnNube(reservas[index].id, reservas[index]);
+                    await cargarReservasDesdeNube();
+                    mostrarMensaje('✅ Fechas actualizadas correctamente', 'success');
+                    cerrarModal();
+                } else {
+                    mostrarMensaje('Error: reserva sin ID', 'error');
+                }
+            }
+        });
+        
+        document.getElementById('btn-volver').addEventListener('click', () => {
+            cancelarOReCalendarizar();
+        });
+    }
+    
+    const btnCancelarBusqueda = document.getElementById('btn-cancelar-busqueda');
+    if(btnCancelarBusqueda) {
+        btnCancelarBusqueda.addEventListener('click', cerrarModal);
+    }
+}
+
+// ==========================================
+// SECCIÓN 7: INICIALIZACIÓN DE LA APP
+// ==========================================
+
+async function init() {
+    await cargarReservasDesdeNube();
+    configurarPaneles();
+    if(closeBtn) {
+        closeBtn.addEventListener('click', cerrarModal);
+    }
+    window.addEventListener('click', (e) => {
+        if(e.target === modal) cerrarModal();
+    });
+}
+
+document.addEventListener('DOMContentLoaded', init);
