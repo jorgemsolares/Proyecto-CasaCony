@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Reservas - CASA CONY</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <!-- ========================================== -->
+        <!-- SECCIÓN 1: IDENTIFICACIÓN DE LA PROPIEDAD -->
+        <!-- ========================================== -->
+        <div class="hero">
+            <div class="hero-imagen">
+                <img src="foto-casa.jpg" alt="CASA CONY" id="imagen-casa" style="display:block; width:100%; height:100%; object-fit:cover;">
+                <div class="hero-texto">
+                    <h1>CASA CONY</h1>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================== -->
+        <!-- SECCIÓN 2: TÍTULO DEL SISTEMA -->
+        <!-- ========================================== -->
+        <h2> Sistema de Reservas</h2>
+        
+        <!-- ========================================== -->
+        <!-- SECCIÓN 3: PANELES DE OPERACIONES -->
+        <!-- ========================================== -->
+        <div class="paneles">
+    <!-- OPERACIÓN 1: REVISAR ESPACIOS -->
+    <div class="panel" data-panel="1">
+        <h3>📅 1. Revisar espacios</h3>
+        <p>Verificar disponibilidad de habitaciones</p>
+    </div>
+    <!-- OPERACIÓN 2: CONFIRMAR RESERVACIÓN -->
+    <div class="panel" data-panel="2">
+        <h3>✅ 2. Confirmar reservación</h3>
+        <p>Registrar una nueva reserva</p>
+    </div>
+    <!-- OPERACIÓN 3: VISUALIZAR POR MES -->
+    <div class="panel" data-panel="3">
+        <h3>📊 3. Visualizar por mes</h3>
+        <p>Calendario de ocupación</p>
+    </div>
+    <!-- OPERACIÓN 4: REVISAR DATOS -->
+    <div class="panel" data-panel="4">
+        <h3>📋 4. Revisar datos</h3>
+        <p>Listado de clientes y estadísticas</p>
+    </div>
+    <!-- OPERACIÓN 5: CLIENTE Y RECOMENDACIÓN -->
+    <div class="panel" data-panel="5">
+        <h3>👤 5. Editar información de cliente</h3>
+        <p>Registrar quién recomendó</p>
+    </div>
+    <!-- OPERACIÓN 6: CANCELAR O RECALENDARIZAR -->
+    <div class="panel" data-panel="6">
+        <h3>🔄 6. Cancelar o Recalendarizar</h3>
+        <p>Cancelar o cambiar fechas de una reserva</p>
+    </div>
+</div>
+
+    <!-- ========================================== -->
+    <!-- SECCIÓN 4: MODAL PARA FORMULARIOS -->
+    <!-- ========================================== -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SECCIÓN 5: MODAL PARA CALENDARIO PANTALLA COMPLETA -->
+    <!-- ========================================== -->
+    <div id="modal-calendario" class="modal">
+        <div class="modal-content-fullscreen">
+            <span class="close-calendario">&times;</span>
+            <div id="contenido-calendario"></div>
+        </div>
+    </div>
+
+    <script src="supabase-client.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
