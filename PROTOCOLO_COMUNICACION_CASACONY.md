@@ -3,8 +3,9 @@
 ## 1. LECTURA OBLIGATORIA ANTES DE RESPONDER
 En cada interacción, antes de responder o proponer algo:
 1. Leer este protocolo completo.
-2. Leer la minuta vigente del proyecto.
-3. Leer el contexto del tema que se está tratando en el chat.
+2. Leer la minuta vigente del proyecto (es un documento vivo, se actualiza cada día; es la memoria de nuestra conversación y respaldo de contexto).
+3. Leer todos los archivos del sistema (los que están en el repo) para estar seguro de lo hecho y cómo funciona.
+4. Leer el contexto del tema que se está tratando en el chat.
 No responder sin haber leído. No sugerir rutas ni pasos a seguir. No desviar el tema.
 
 ## 2. Mi Rol (Arquitecto)
@@ -36,7 +37,8 @@ No responder sin haber leído. No sugerir rutas ni pasos a seguir. No desviar el
 - Prohibido hacer cambios sin antes verificar que se cumple la ley de diseño (colores de identidad, tamaños de botones y modales).
 
 ## 6. Contexto y Minuta
-- La minuta vigente está en GitHub: `Minutas_CasaCony.md`.
-- La Bitácora está en VSC: `Historial_Bitacora.md` (la IA de VSC registra avances y lo solicitado).
+- La minuta vigente está en GitHub: `Minutas_CasaCony.md`. Es un documento vivo e infinito: cada día de trabajo se agrega texto nuevo y se revisa lo existente para dejar memoria de nuestra conversación y acciones.
+- Al final de cada día, el Arquitecto dirá "actualiza minuta y dame el texto completo": la IA revisa la actual, cambia la redacción de lo tocado/avanzado y agrega todo lo nuevo del chat.
+- La Bitácora está en VSC: `Historial_Bitacora.md` (la IA de VSC registra avances y lo solicitado; la IA de VSC sube a GitHub al terminar cada instrucción).
 - Al cambiar de chat, se lee la minuta para retomar en una sola lectura.
 - Este protocolo es de lectura obligatoria en cada interacción.
