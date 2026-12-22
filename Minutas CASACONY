@@ -1,5 +1,10 @@
 # MINUTAS — CASA CONY
 
+## 0. EN QUÉ VAMOS (lectura rápida)
+- **Próximo paso inmediato:** redactar `A_DONDE_VA_CASACONY.md`.
+- **Antes de eso:** protocolo y minuta ya adoptados; falta confirmar tablas de Supabase y tener `Script.js` completo.
+- **No avanzar a código** hasta cerrar `A_DONDE_VA_CASACONY.md`.
+
 ## 1. Encabezado de sesión
 - Fecha: 22/12/2026
 - Chat: Primera sesión de marco de trabajo
@@ -22,21 +27,22 @@
 - Datos actuales del QR tienen errores (país, habitación, formatos); limpiarlos es pérdida de tiempo; el banco real está en la app (Supabase).
 
 ## 3. Acuerdos y pendientes
-- [ ] Pendiente — Arquitecto: subir protocolo actualizado a GitHub.
-- [ ] Pendiente — Arquitecto: subir esta minuta a GitHub.
-- [ ] Pendiente — Arquitecto: confirmar tablas existentes en Supabase (Table Editor).
-- [ ] Pendiente — IA VSC: registrar en Historial_Bitacora.md lo solicitado.
-- [ ] Pendiente — IA chat: redactar A_DONDE_VA_CASACONY.md cuando el Arquitecto lo indique.
-- [ ] Pendiente — detallar cómo se implementa la detección de coincidencias, obligar a llenar, conectar WiFi, registrar acompañantes.
+- [x] Arquitecto: subir protocolo actualizado a GitHub.
+- [x] Arquitecto: subir esta minuta a GitHub.
+- [ ] Arquitecto: confirmar tablas existentes en Supabase (Table Editor).
+- [ ] Arquitecto: pegar `Script.js` completo (la recuperación se trunca).
+- [ ] IA chat: redactar `A_DONDE_VA_CASACONY.md` cuando el Arquitecto lo indique.
+- [ ] IA VSC: registrar en `Historial_Bitacora.md` lo solicitado.
+- [ ] Detallar cómo se implementa la detección de coincidencias, obligar a llenar, conectar WiFi, registrar acompañantes.
 
 ## 4. Contexto para cambio de chat
-- Qué se estaba haciendo: definir marco de trabajo (protocolo + minuta) antes de redactar A_DONDE_VA_CASACONY.md.
-- Qué quedó pendiente: subir protocolo y minuta; confirmar tablas Supabase; redactar A_DONDE_VA_CASACONY.md.
-- Dónde continuar: leer protocolo y minuta; luego A_DONDE_VA_CASACONY.md.
+- Qué se estaba haciendo: definir marco de trabajo (protocolo + minuta) antes de redactar `A_DONDE_VA_CASACONY.md`.
+- Qué quedó pendiente: confirmar tablas Supabase; pegar `Script.js` completo; redactar `A_DONDE_VA_CASACONY.md`.
+- Dónde continuar: leer protocolo y minuta; luego redactar `A_DONDE_VA_CASACONY.md`.
 
 ## 5. Referencias
 - PROTOCOLO_COMUNICACION_CASACONY.md (GitHub)
-- Minutas_CasaCony.md (GitHub)
+- Minutas CASACONY (GitHub)
 - Historial_Bitacora.md (VSC)
 - Archivos de la app: Index.CasaCony, Script.js CasaCony, Style.css CasaCony, Supabase-client.js CasaCony
 - Google Form: Registro de Ingreso (4 secciones)
