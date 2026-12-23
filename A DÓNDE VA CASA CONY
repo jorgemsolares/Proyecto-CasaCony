@@ -1,47 +1,29 @@
 # A DÓNDE VA CASA CONY
 
 ## 1. QUÉ ES CASA CONY
-Sistema de reservas para una casa de huéspedes (Casa Cony). No es un hotel ni multi-propiedad. A futuro será un módulo que se integra a Stratos.
+Sistema de reservas para una casa de huéspedes (Casa Cony). A futuro será un módulo que se integra a Stratos.
 
 ## 2. VISIÓN
-Llevar el control del manejo de la casa: espacios/habitaciones, reservas, depósitos, banco de invitados y comunicación con ellos, con asistencia de IA para agilizar procesos. Todo gratis, accesible desde PC, cel y tablet en el mismo WiFi.
+Llevar el control del manejo de la casa: espacios/habitaciones, reservas, depósitos, banco de invitados y comunicación con ellos. Con accesibilidad desde PC, cel y tablet en el mismo WiFi.
+La idea es integras la IA como un asistente ejecutivo que apoye en analisis de datos, presentación de información y agilización de procesos.
 
 ## 3. ALCANCE POR FASES
 
 ### Fase 1 (base, a trabajar)
 - Reservas y control de espacios (lo que ya existe).
-- Depósitos: efectivo y transferencia; parciales o totales; extras como comentarios. Tarjeta = visión futura.
+- Depósitos: Recopilar la información del tipo de pago (efectivo, transferencia, etc.), denominación (QZL,US$ o euros).conocer también su monto frente a precio negociado (parciales o totales). Tarjeta = visión futura.
+- Banco de datos detallados, el banco de datos debe permitir recopilar la mayor información detallada de cada transaccción, para ello se ha dejado también un espacio para comentarios que deberá analizar la IA para cuando se analicen datos.
+- Hasta el momento existe un banco de datos que permite a los usuarios accesar al Wifi completando información personal por medio de una encuenta, que se presenta con un QR, que no está integrada ni la información ni el proceso y es necesario la integración dentro de la aplicación. 
 - Banco de invitados: unificar reservas + registro QR; registrar acompañantes (quién reservó y quiénes vinieron).
-- QR de entrada: registro de ingreso + emergencia + comentario; la IA cruza con la reserva y el huésped confirma/corrige; obliga a llenar y conecta al WiFi.
-- Multiusuario: login, mismo WiFi; todo gratis.
+- QR de entrada: la registro de ingreso (encuesta actual cotejada con la reserva para editar información de ser necesaria)  
+- Recomendado por: dentro de la aplicación existe una parte para mencionar quien fue quien refirió al huesped, la idea es unir el banco de huespedes con la información recopilada aquí, para formar un registro unico de clientes, depurado y útil. 
+- Lo ideal es que cualquier usuario, pueda trabajar en las reservas dejando constracia de quien lo hizo, por lo que es necerario crear accesos por login.
+- Comunicación por correo, al revisar el banco de datos y darle doble clic al correo te lleve a redacción de correos.
 
 ### Fase 2 (visión futura)
+- Integración de la IA como asistente ejecutivo para los ususarios de reservas no para los clientes (huespedes). 
 - Confirmación por correo: la app sugiere texto y salta a Gmail.
-- Recomendado por: banco de contactos de quienes recomiendan, sean o no huéspedes; beneficios futuros.
 - Estadísticas y cruce de datos con IA (procedencia, edades promedio, días de estadía, frecuencia, promociones).
 - Tarjeta como método de pago.
 - Integración como módulo de Stratos.
 
-## 4. REGLAS DE NEGOCIO
-- Monedas: QZL y US$.
-- Una habitación puede tener hasta 3 personas; la reserva se hace a nombre de una, pero se registran los acompañantes.
-- Se guarda como el huésped escribe (respetar identidad), vinculado a la reserva.
-- Depósitos: saber cuánto dio y cuánto falta, para que cualquiera sepa qué cobrar.
-- Recomendado por: banco de contactos, no solo contador.
-
-## 5. IA EN EL SISTEMA
-Asistente que agiliza procesos, informa de pasos a seguir, facilita los procesos; NO guía ni se adelanta; aprende de comportamientos para mejorar los procesos junto con el usuario.
-
-## 6. ESTADO ACTUAL (beta)
-- App web con Index, Script, Style, Supabase-client.
-- Tabla `reservas` en Supabase (según código).
-- Script.js incompleto (funciones 3, 4, 5, 6 no verificadas).
-- QR actual: Google Forms (4 secciones) + Google Sheets; datos crudos con errores.
-- Depósitos y QR integrado a la app: no existen hoy.
-
-## 7. PENDIENTES PARA DETALLAR
-- Cómo se implementa la detección de coincidencias QR-reserva.
-- Cómo se obliga a llenar el QR y se conecta al WiFi.
-- Cómo se registran los acompañantes.
-- Cómo se manejarían transferencias/tarjeta según leyes guatemaltecas.
-- Limpieza de datos actuales del QR (país, habitación, formatos).
