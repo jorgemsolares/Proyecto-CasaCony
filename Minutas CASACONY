@@ -1,14 +1,14 @@
 # MINUTAS — CASA CONY
 
 ## 0. EN QUÉ VAMOS (lectura rápida)
-- **Próximo paso inmediato:** redactar `A_DONDE_VA_CASACONY.md`.
-- **Antes de eso:** protocolo y minuta ya adoptados; falta confirmar tablas de Supabase y tener `Script.js` completo.
-- **No avanzar a código** hasta cerrar `A_DONDE_VA_CASACONY.md`.
+- **Próximo paso inmediato:** revisar todo lo que tenemos en sistema para establecer cuáles serán las pantallas y módulos de Casa Cony.
+- **Estado del marco:** `A_DONDE_VA_CASACONY.md` está completo en sus secciones aprobadas (Visión, Misión, Objetivos, FODA, ADN, IA, Cierre, Módulos). No se ha subido aún a GitHub.
+- **No avanzar a código** hasta determinar las pantallas.
 
 ## 1. Encabezado de sesión
-- Fecha: 22/12/2026
-- Chat: Primera sesión de marco de trabajo
-- Tema(s): Protocolo de comunicación, estructura de minutas, contexto del proyecto Casa Cony
+- Fecha: 29/12/2026
+- Chat: Sesión de marco de trabajo y visión
+- Tema(s): Protocolo de comunicación, minuta, Visión, Misión, Objetivos, FODA, ADN, IA, Cierre, Módulos, QR, IA, banco de datos, OTA, Stratos.
 - Estado: [x] En línea con tema en desarrollo  [ ] Tema nuevo
 
 ## 2. Decisiones tomadas
@@ -25,20 +25,107 @@
 - Recomendado por: banco de contactos de quienes recomiendan, sean o no huéspedes.
 - IA en el sistema: asistente que agiliza, informa, facilita; no guía ni se adelanta; aprende de comportamientos.
 - Datos actuales del QR tienen errores (país, habitación, formatos); limpiarlos es pérdida de tiempo; el banco real está en la app (Supabase).
+- **OTA:** descartado para FODA; se queda en minuta como posible expansión futura. No es prioridad hoy.
+- **Channel Manager:** explicado; Casa Cony no lo necesita actualmente.
+- **Facturación/informes financieros:** como módulo independiente de administración financiera, extrayendo datos del mismo banco de datos.
+- **Banco de datos de administradores:** debe haber un banco aparte de los datos de los administradores; Casa Cony también debe medir los movimientos de los administradores (hora de reservación vs. hora de registro del huésped, confiabilidad, eficiencia, efectividad, certeza) para cuando sea módulo de Stratos.
+- **Entrada por QR y cambio de cuarto:** lo importante es la información del huésped, no en qué cuarto duerme; el QR debe dejarlo completar o editar sus datos aunque no esté en la habitación asignada, porque la asignación de cuarto ya llenó parte de su información (viene de la reserva) y el huésped solo confirma o corrige.
+- **IA y ediciones lógicas:** la IA ayuda con ediciones lógicas para uniformar el banco de datos; se anota para cuando trabajemos el programa.
+- **IA y check-in:** la IA apoya al huésped a completar su check-in al escanear el QR, completando datos cuando es un huésped recurrente.
+- **Alerta al administrador:** si el huésped dice no ser el acompañante, la IA alerta al administrador (cuarto mal asignado o error en la reserva) y el huésped sigue llenando su encuesta. La IA entiende, clasifica, permite correcciones y ofrece información al administrador para estadísticas. A detallar en minuta.
+- **Bienvenida específica:** el programa (no la IA) permite que el administrador complete datos al hacer la reserva, que el usuario edite/corrija y confirme, y que reciba un mensaje como "Bienvenido, es tu 4a vez que nos visitas Jorge". La IA puede generar el mensaje, pero la base es del programa. Se anota en minuta para cuando trabajemos el programa.
+- **Boletín de Casa Cony:** aporta la esencia de hospitalidad familiar, convivencia, cultura y comunidad.
+
+## 2.1 TEXTOS APROBADOS DE `A_DONDE_VA_CASACONY.md` (pendientes de subir a GitHub)
+
+### Visión
+Casa Cony necesita ordenar y facilitar la administración de sus espacios y de las personas que los usan, con información clara y oportuna tanto para quien administra como para quien solicita.
+
+Eso se logra mediante bancos de datos que registren y relacionen reservas, ocupación, depósitos, huéspedes, acompañantes, recomendados y la comunicación con ellos, de modo que la administración tenga control y trazabilidad de cada movimiento.
+
+Casa Cony será un programa funcional, práctico y lógico, que deja puertas para su ampliación en otros módulos o para integrarse como un módulo más (como se piensa aprovecharlo en Stratos). Su proceso, bien ejecutado, podrá con el tiempo acomodarse a otros usos —como el manejo de bodegas— o a más casas o habitaciones, sin perder su centro en Casa Cony.
+
+### Misión
+Casa Cony busca ofrecer una plataforma de registro de ocupación que permita, en pocos pasos lógicos, completar la reserva y los requisitos mínimos para ella, dejando registro de quién y cuándo la agenda, y de las fechas de la reserva en sí (ingreso y salida).
+
+Debe facilitar la visualización de espacios disponibles, el conocimiento de las formas de pago, los precios acordados y los adicionales (como almuerzos u otros), así como el cálculo del costo por estadía y el control de saldos. Debe poder operar con más de una estación de trabajo y con varios usuarios.
+
+Por el lado del huésped, debe ofrecer una entrada fácil (como el QR) que le permita completar su información básica y los datos de emergencia, y contar con acceso directo al WiFi en un paso. En ese proceso, la IA entiende, clasifica, permite correcciones y ofrece al administrador la información que necesite para estadísticas.
+
+Debe, además, facilitar la comunicación con el huésped: mantener contacto y trasladar la información que se defina en la construcción del programa al medio que el administrador elija, sin meter ese medio dentro del programa.
+
+Finalmente, debe permitir conocer más al cliente mediante encuestas y promociones: qué lo motivó a visitar, qué le gusta de la casa, qué mejoraría, y si desea que se le contacte con otro tipo de turismo, escuelas, guías o experiencias.
+
+### Objetivos
+Los pasos a seguir son consecutivos y por etapas (no por fechas), porque puede que se salten o añadan en el camino. El primer objetivo es aprovechar el programa actual: primero arreglar lo truncado y luego ver qué hace, para determinar el paso u objetivo a seguir.
+
+### FODA (se deja como está por el momento; se revisará de nuevo trabajando en el proyecto)
+**Fortalezas:** banco de datos de huéspedes con cruce de relaciones (quién reservó, quiénes lo acompañaron, quién lo recomendó); sencillez y practicidad enfocada en casa de huéspedes familiar; puertas abiertas (módulo de Stratos, otros usos como bodegas, más casas/habitaciones); uso exclusivo sin costo; IA como asistente (agiliza, clasifica, permite correcciones, ofrece información; ayuda y no guía); control y trazabilidad (reservas, ocupación, depósitos, saldos, huéspedes, comunicación).
+
+**Oportunidades:** los PMS del mercado no están diseñados para casa de huéspedes familiar pequeña; cruce de relaciones como diferenciador; integración futura con OTA (puerta abierta, registrado en minuta); módulo de Stratos; guardar datos en dispositivo local (router); módulo financiero futuro (extraer datos del mismo banco de datos).
+
+**Debilidades:** desarrollo depende de un solo desarrollador (mitigado por minutas + guía en GitHub); hoy depende de Supabase (nube); guardar en local es puerta abierta, no implementado.
+
+**Amenazas:** resistencia al cambio (si el administrador cambia o hay más de una persona operando); dependencia de internet/Supabase mientras no se implemente el respaldo local.
+
+### ADN
+Casa Cony nace de la necesidad de llevar un control correcto de la ocupación de las habitaciones y de su disposición, con información suficiente para resolver dudas esporádicas y para la administración continua de la casa.
+
+Por la diversidad de usuarios administrativos y de huéspedes, el uso debe ser sencillo, lógico y práctico, de modo que no se deje información básica sin completar: no solo para conocer al huésped, sino para contar con información de emergencia y para análisis básicos de ingresos y acuerdos.
+
+El estilo es hogareño y familiar: se fomenta la vida en familia, no la relación de "huésped" como tal, sino el sentido de casa.
+
+El banco de datos registra relaciones: quién reservó, quiénes lo acompañaron y quién lo recomendó. Esa es la base de su control y de su trazabilidad.
+
+La IA asiste: agiliza procesos, clasifica, permite correcciones y ofrece información; ayuda y no guía, no se adelanta.
+
+El diseño deja puertas abiertas: puede convertirse en módulo de Stratos, adaptarse a otros usos (como bodegas) o a más casas o habitaciones, sin perder su centro en Casa Cony.
+
+### IA en Casa Cony
+**Beneficio:** el administrador y el huésped buscan ayuda sin sentirse vigilados ni dirigidos. La IA de Casa Cony es discreta, sincera y objetiva: facilita el trabajo, ordena la información y deja que cada quien decida. No busca reemplazar al administrador ni al huésped; busca que ambos hagan mejor su parte.
+
+**Medio:** la IA es un asistente del programa. Su trabajo es:
+- Agilizar procesos: apoyar al huésped a completar su check-in al escanear el QR, completando datos cuando es un huésped recurrente y clasificando la relación si es acompañante.
+- Informar: dar pasos a seguir, avisar de alertas (como una reserva mal asignada o un dato incompleto).
+- Facilitar el análisis: ofrecer al administrador la información que necesite para estadísticas y control.
+- Aprender de los comportamientos y del programa para mejorar los procesos junto con el usuario.
+- Ayudar con ediciones lógicas para uniformar el banco de datos (por ejemplo, unificar "Estados Unidos", "USA" y "New York" en un mismo criterio; completar palabras; detectar coincidencias).
+
+**Límites:** no altera el sistema para complacer solicitudes; no informa cómo opera internamente (lógica, código, detalles técnicos); no accede a información de otros usuarios sin permiso del administrador; no actúa sin confirmación en acciones importantes; ayuda y no guía: no se adelanta, no decide por el usuario, no aporta lo que no se le solicita.
+
+**Posibilidades de análisis:** coincidencias entre la reserva y el registro del QR; clasificación de relaciones (acompañantes, recomendados); uniformar datos del banco (país, nombres, formatos); estadísticas de ocupación, procedencia, días de estadía, frecuencia; balances (depósitos, pagos pendientes y saldos); alertas de datos incompletos o mal asignados; resúmenes para el administrador.
+
+### Cierre
+Casa Cony es un sistema de registro y control que ordena la ocupación, los depósitos, los huéspedes y sus relaciones, y da información real al administrador para decidir.
+
+Todo lo que se haga en Casa Cony —cada pantalla, cada campo, cada palabra, cada decisión— debe estar alineado con esta visión y con la premisa de registrar y ordenar.
+
+Nada es decorativo: todo tiene un porqué. Cada elemento que se desarrolle, incluso el ya desarrollado, debe generar información relevante para algo.
+
+### Módulos
+(Sección en construcción; actuales y futuros por definir.)
 
 ## 3. Acuerdos y pendientes
 - [x] Arquitecto: subir protocolo actualizado a GitHub.
 - [x] Arquitecto: subir esta minuta a GitHub.
 - [ ] Arquitecto: confirmar tablas existentes en Supabase (Table Editor).
 - [ ] Arquitecto: pegar `Script.js` completo (la recuperación se trunca).
-- [ ] IA chat: redactar `A_DONDE_VA_CASACONY.md` cuando el Arquitecto lo indique.
+- [ ] IA chat: redactar `A_DONDE_VA_CASACONY.md` cuando el Arquitecto lo indique. **(Hecho en esta sesión; textos aprobados en 2.1, pendiente de subir a GitHub)**
 - [ ] IA VSC: registrar en `Historial_Bitacora.md` lo solicitado.
 - [ ] Detallar cómo se implementa la detección de coincidencias, obligar a llenar, conectar WiFi, registrar acompañantes.
+- [ ] **Próximo paso:** revisar todo lo que tenemos en sistema para establecer cuáles serán las pantallas y módulos de Casa Cony.
+- [ ] Detallar en minuta: alerta al administrador (cuarto mal asignado o error en la reserva) y cómo la IA entiende, clasifica, permite correcciones y ofrece información.
+- [ ] Detallar en minuta: bienvenida específica ("Bienvenido, es tu 4a vez que nos visitas Jorge") y edición/corrección por el usuario.
+- [ ] Detallar en minuta: IA y ediciones lógicas para uniformar el banco de datos.
+- [ ] Detallar en minuta: IA apoya al huésped a completar su check-in al escanear el QR.
+- [ ] Detallar en minuta: entrada por QR y cambio de cuarto (el QR debe dejarlo completar o editar datos aunque no esté en la habitación asignada).
+- [ ] Detallar en minuta: banco de datos de administradores y medición de movimientos (hora de reservación vs. hora de registro, confiabilidad, eficiencia, efectividad, certeza).
+- [ ] Detallar en minuta: OTA como posible expansión futura; Channel Manager explicado; facturación/informes financieros como módulo independiente.
 
 ## 4. Contexto para cambio de chat
-- Qué se estaba haciendo: definir marco de trabajo (protocolo + minuta) antes de redactar `A_DONDE_VA_CASACONY.md`.
-- Qué quedó pendiente: confirmar tablas Supabase; pegar `Script.js` completo; redactar `A_DONDE_VA_CASACONY.md`.
-- Dónde continuar: leer protocolo y minuta; luego redactar `A_DONDE_VA_CASACONY.md`.
+- Qué se estaba haciendo: redactar `A_DONDE_VA_CASACONY.md` (Visión, Misión, Objetivos, FODA, ADN, IA, Cierre, Módulos).
+- Qué quedó pendiente: revisar todo lo que tenemos en sistema para establecer cuáles serán las pantallas y módulos de Casa Cony.
+- Dónde continuar: leer protocolo y minuta; luego revisar todo lo que tenemos en sistema para establecer pantallas y módulos.
 
 ## 5. Referencias
 - PROTOCOLO_COMUNICACION_CASACONY.md (GitHub)
@@ -47,3 +134,5 @@
 - Archivos de la app: Index.CasaCony, Script.js CasaCony, Style.css CasaCony, Supabase-client.js CasaCony
 - Google Form: Registro de Ingreso (4 secciones)
 - Google Sheets: registro de ingresos (datos crudos)
+- A_DONDE_VA_CASACONY.md (textos aprobados en 2.1, pendiente de subir)
+- Boletín Casa de Descanso Cony
